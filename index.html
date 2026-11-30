@@ -220,7 +220,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v132</div>
+    <div id="ver" title="Numéro de version de la page">v133</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -871,6 +871,8 @@ function copySel(){var ids=selIds().filter(function(i){return getN(i)});if(!ids.
 function copyAct(){var c=copySel();if(c)toast(c+(c>1?" bulles copiées.":" bulle copiée."))}
 function cutAct(){if(LK())return;var c=copySel();if(c){rm();toast(c+(c>1?" bulles coupées.":" bulle coupée."))}}
 /* pt : position de collage (centre du groupe) ; parentId : coller à la suite d'une bulle (reliée à elle) */
+/* la bulle sélectionnée est celle qui vient d'être copiée (ou un de ses collages) : le collage reste flottant près de la souris */
+function isClipSrc(id){if(!CLIP)return false;if(CLIP.nodes.some(function(n){return n.id===id}))return true;return!!(lastPaste&&lastPaste.c===CLIP&&lastPaste.ids&&lastPaste.ids[id])}
 function pasteClip(pt,parentId){if(LK())return;if(!CLIP||!CLIP.nodes.length){toast("Rien à coller : copiez d’abord une ou plusieurs bulles.");return}
  var m=cur(),minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9,map={},made=[],par=parentId&&getN(parentId);
  CLIP.nodes.forEach(function(n){minx=Math.min(minx,n.x);miny=Math.min(miny,n.y);maxx=Math.max(maxx,n.x+(n.w||80));maxy=Math.max(maxy,n.y+(n.h||34))});
@@ -893,7 +895,7 @@ function pasteClip(pt,parentId){if(LK())return;if(!CLIP||!CLIP.nodes.length){toa
  if(auto){made.forEach(measure)}
  else if(made.length===1){measure(made[0]);if(m.mode==="notes")autoLayout(m);unover(made[0],true)}
  else{made.forEach(measure);if(m.mode==="notes")autoLayout(m);shiftOutOfZones(made);placeFree(made.map(function(x){return x.id}),true)}
- selLink=null;ms={};if(made.length>1)made.forEach(function(n){ms[n.id]=1});sel=made[made.length-1].id;
+ lastPaste.ids={};made.forEach(function(n){lastPaste.ids[n.id]=1});selLink=null;ms={};if(made.length>1)made.forEach(function(n){ms[n.id]=1});sel=made[made.length-1].id;
  save();draw();syncPanel();toast(made.length+(made.length>1?" bulles collées.":" bulle collée."))}
 function rm(){if(LK())return;var ids=selIds().filter(function(i){return getN(i)});if(!ids.length)return;var m=cur();m.nodes=m.nodes.filter(function(x){return ids.indexOf(x.id)<0});pruneLinks(m);sel=null;ms={};save();draw();syncPanel()}
 function readImg(file,cb,max){var rd=new FileReader();rd.onload=function(){var im=new Image();im.onerror=function(){toast("Cette image ne peut pas être lue.")};im.onload=function(){
@@ -1183,7 +1185,7 @@ document.addEventListener("paste",function(e){var cd=e.clipboardData||{},items=c
  try{var ty=cd.types?Array.prototype.slice.call(cd.types):[];if(ty.indexOf("Files")>=0&&!text&&ty.indexOf("text/plain")<0)hasImg=true}catch(x){}
  try{text=cd.getData("text/plain")||""}catch(x){}
  /* Ctrl+V : colle les bulles copiées (sauf si on tape dans un champ de texte ou si une fenêtre est ouverte) */
- if(CLIP&&!modalOpen()&&!(ae&&(ae.tagName==="TEXTAREA"||(ae.tagName==="INPUT"&&!/checkbox|button|file|radio/.test(ae.type))))&&!hasImg&&(text===CLIP.text||!text)){e.preventDefault();var sids=selIds();pasteClip(null,cur().mode==="notes"&&sids.length===1&&getN(sids[0])?sids[0]:null);return}
+ if(CLIP&&!modalOpen()&&!(ae&&(ae.tagName==="TEXTAREA"||(ae.tagName==="INPUT"&&!/checkbox|button|file|radio/.test(ae.type))))&&!hasImg&&(text===CLIP.text||!text)){e.preventDefault();var sids=selIds();pasteClip(null,cur().mode==="notes"&&sids.length===1&&getN(sids[0])&&!isClipSrc(sids[0])?sids[0]:null);return}
  for(var i=0;i<items.length;i++){if(items[i].kind==="file"&&/^image\//.test(items[i].type)){e.preventDefault();addImage(items[i].getAsFile(),sel,"Capture");return}}
  try{if(cd.files)for(var j=0;j<cd.files.length;j++)if(/^image\//.test(cd.files[j].type)){e.preventDefault();addImage(cd.files[j],sel,"Capture");return}}catch(x){}});
 function switchMap(id){if(HOME)hideHome();leaveMap();curId=id;sel=null;selLink=null;ensureHist(cur());save();refreshMaps();draw();syncPanel();fit()}
