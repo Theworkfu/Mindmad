@@ -220,7 +220,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v134</div>
+    <div id="ver" title="Numéro de version de la page">v135</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -736,7 +736,20 @@ function autoLayout(m){var ch={},hp={},by={},o={},seen={},top=0;
  m.nodes.forEach(function(n){if(!inT[n.id])n.pin=true});
  R.filter(function(i){return by[i].pin}).forEach(function(id){var n=by[id],px=n.x,py=n.y;acc=[];lay(id,px,0);var dy=py-n.y;acc.forEach(function(a){a.y+=dy});acc=null});
  R.filter(function(i){return!by[i].pin}).sort(function(a,b){return(ch[b]||[]).length-(ch[a]||[]).length||srt(a,b)}).forEach(function(id){var h=lay(id,0,top);top+=h+NGAP*2});
- m.nodes.forEach(function(n){if(!seen[n.id]&&!CI.hid[n.id]&&inT[n.id]){var h=lay(n.id,0,top);top+=h+NGAP*2}})}
+ m.nodes.forEach(function(n){if(!seen[n.id]&&!CI.hid[n.id]&&inT[n.id]){var h=lay(n.id,0,top);top+=h+NGAP*2}});
+ centerMulti();
+ /* plusieurs mères : la fille se centre verticalement entre ses mères, avec ses propres filles, aussi loin que possible sans toucher une autre bulle (ni passer par-dessus ses sœurs) */
+ function centerMulti(){var mo={},vis=m.nodes.filter(function(n){return!CI.hid[n.id]});
+  (m.links||[]).forEach(function(l){if(l.from===l.to||!(l.a===undefined||l.a===1)||!by[l.from]||!by[l.to]||CI.hid[l.from]||CI.hid[l.to])return;(mo[l.to]=mo[l.to]||[]).push(l.from)});
+  Object.keys(mo).filter(function(id){return mo[id].length>1&&hp[id]!==undefined}).map(function(id){return by[id]}).sort(function(a,b){return a.x-b.x||a.y-b.y}).forEach(function(c){
+   var sub=[],sS={};(function g(id){if(sS[id])return;sS[id]=1;sub.push(by[id]);(ch[id]||[]).forEach(function(k){if(hp[k]===id&&!CI.hid[k])g(k)})})(c.id);
+   var mm=mo[c.id].filter(function(id,i,a){return!sS[id]&&a.indexOf(id)===i});if(mm.length<2)return;
+   var cy=mm.reduce(function(a,id){return a+by[id].y+by[id].h/2},0)/mm.length,dy=Math.round(cy-(c.y+c.h/2));if(!dy)return;
+   var oth=vis.filter(function(n){return!sS[n.id]});
+   function free(d){return sub.every(function(a){return oth.every(function(o){return!(a.x<o.x+o.w&&o.x<a.x+a.w&&a.y+d<o.y+o.h+NGAP-1&&o.y<a.y+d+a.h+NGAP-1)})})}
+   var st=dy>0?2:-2,d=0;while(Math.abs(d+st)<=Math.abs(dy)&&free(d+st))d+=st;
+   if(Math.abs(dy-d)<2&&free(dy))d=dy;
+   if(d)sub.forEach(function(a){a.y+=d})})}}
 function firstParents(m){var hp={};(m.links||[]).forEach(function(l){if(l.from===l.to||!(l.a===undefined||l.a===1))return;if(hp[l.to]===undefined)hp[l.to]=l.from});return hp}
 /* mode Notes : bulle cible = celle qui est sous le curseur (sinon celle qui contient le centre de la bulle tenue), hors de ce qui est déplacé */
 function noteTarget(mv){var m=cur(),d=drag&&drag.n,M={};if(!d)return null;mv.forEach(function(n){M[n.id]=1});
