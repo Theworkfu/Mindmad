@@ -220,7 +220,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v137</div>
+    <div id="ver" title="Numéro de version de la page">v138</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -1424,7 +1424,7 @@ function cancelEd(){var sn=edSnap;edSnap=null;$("ed").classList.remove("on");sho
  if(!histRestore(sn)){draw();syncPanel()}}
 function cancelNote(){var sn=ntSnap;ntSnap=null;$("nt").classList.remove("on");ntId=null;
  if(!histRestore(sn)){draw()}syncPanel()}
-var dropG={};
+var dropG={},lastGT={g:null,t:0};
 /* groupes : contour en pointillé autour des bulles d'un même groupe (champ grp des bulles) */
 function drawGroups(m){var g=$("grps");g.innerHTML="";var by={};
  m.nodes.forEach(function(n){if(n.grp&&!CI.hid[n.id])(by[n.grp]=by[n.grp]||[]).push(n)});
@@ -1436,9 +1436,10 @@ function drawGroups(m){var g=$("grps");g.innerHTML="";var by={};
   r.addEventListener("pointerdown",function(e){if(selMode||e.button)return;startDrag(e,a[0]);if(drag)drag.group=k});
   var onClick=function(e){e.stopPropagation();if(dragged)return;ms={};a.forEach(function(n){ms[n.id]=1});sel=a[a.length-1].id;selLink=null;draw();syncPanel()},onDbl=function(e){e.stopPropagation();editGroupTitle(k)};
   r.addEventListener("click",onClick);r.addEventListener("dblclick",onDbl);
-  if(tx){tx.addEventListener("pointerdown",function(e){if(selMode||e.button)return;startDrag(e,a[0]);if(drag)drag.group=k});tx.addEventListener("click",onClick);tx.addEventListener("dblclick",onDbl)}})}
+  if(tx){tx.addEventListener("pointerdown",function(e){if(selMode||e.button)return;startDrag(e,a[0]);if(drag)drag.group=k});/* double-clic sur le titre détecté à la main (comme pour les bulles) : le 1er clic redessine les groupes, et selon le navigateur l'événement « dblclick » natif n'arrive alors pas */
+  tx.addEventListener("click",function(e){var t=Date.now(),second=!dragged&&lastGT.g===k&&t-lastGT.t<500;lastGT=second?{g:null,t:0}:{g:k,t:t};onClick(e);if(second)editGroupTitle(k)});tx.addEventListener("dblclick",onDbl)}})}
 /* titre d'un groupe : même fenêtre d'édition que le texte d'une bulle ; Entrée valide, un titre vide l'efface */
-function editGroupTitle(gid){closeCtx();if(LK())return;if(!cur().nodes.some(function(n){return n.grp===gid}))return;showEdImg(null);edSnap=histMark();edId=null;edLink=null;edGroup=gid;$("edStrike").hidden=false;edAlign();
+function editGroupTitle(gid){closeCtx();if(LK())return;if($("ed").classList.contains("on")&&edGroup===gid)return;if(!cur().nodes.some(function(n){return n.grp===gid}))return;showEdImg(null);edSnap=histMark();edId=null;edLink=null;edGroup=gid;$("edStrike").hidden=false;edAlign();
  var t=$("edt");t.value=grpTitle(gid);t.placeholder="Titre du groupe";edFit(t,$("edc"));$("edl").innerHTML="";$("edl").classList.remove("on");$("edHint").textContent="Entrée pour valider · titre vide : aucun titre";
  $("ed").classList.add("on");edFit(t,$("edc"));t.focus();t.select()}
 $("edt").addEventListener("keydown",function(e){if(edGroup&&e.key==="Enter"){e.preventDefault();closeEd()}});
