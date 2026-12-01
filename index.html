@@ -220,7 +220,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v136</div>
+    <div id="ver" title="Numéro de version de la page">v137</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -1477,11 +1477,13 @@ Array.prototype.forEach.call($("edAl").querySelectorAll("button"),function(b){b.
 $("edt").addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&(e.key||"").toLowerCase()==="x"){e.preventDefault();strikeEd()}});
 function ungroupGroup(gid){var c=0;cur().nodes.forEach(function(n){if(n.grp===gid){delete n.grp;c++}});if(c){if(cur().gt)delete cur().gt[gid];save();draw();toast("Groupe défait.")}}
 /* « Dégrouper tout le groupe » seulement si le groupe lui-même est sélectionné (clic sur son cadre) : la sélection est exactement l'ensemble de ses bulles */
-function grpMenu(gid,pt){var ids=selIds(),gn=cur().nodes.filter(function(n){return n.grp===gid&&!CI.hid[n.id]}).map(function(n){return n.id}),
+function grpMenu(gid,pt,onTitle){var ids=selIds(),gn=cur().nodes.filter(function(n){return n.grp===gid&&!CI.hid[n.id]}).map(function(n){return n.id}),
  whole=gn.length>0&&ids.length===gn.length&&gn.every(function(i){return ids.indexOf(i)>=0}),
- it=[{icon:"✎",label:grpTitle(gid)?"Modifier le titre du groupe":"Donner un titre au groupe",fn:function(){editGroupTitle(gid)}}];
+ it=[];
+ /* « Modifier le titre du groupe » : seulement au clic droit sur le titre lui-même ; sans titre, il n'y a rien à viser : « Donner un titre » reste proposé */
+ if(onTitle||!grpTitle(gid))it.push({icon:"✎",label:grpTitle(gid)?"Modifier le titre du groupe":"Donner un titre au groupe",fn:function(){editGroupTitle(gid)}});
  if(whole)it.push({icon:"ungroup",label:"Dégrouper tout le groupe",fn:function(){ungroupGroup(gid)}});
- return it.concat("-",bgMenu(pt,false))}
+ return it.length?it.concat("-",bgMenu(pt,false)):bgMenu(pt,false)}
 function groupSel(){if(cur().mode==="notes")return;var ids=selIds().filter(function(i){return getN(i)});if(!ids.length){toast("Sélectionnez d’abord une ou plusieurs bulles.");return}
  var g=uid();ids.forEach(function(i){getN(i).grp=g});save();draw();toast(ids.length>1?ids.length+" bulles regroupées.":"Groupe créé.")}
 /* fait sortir de leur groupe uniquement ces bulles ; les autres bulles du groupe restent ensemble (et gardent son titre).
@@ -1642,9 +1644,9 @@ function nodeMenu(n){var ids=selIds(),multi=ids.length>1&&ids.indexOf(n.id)>=0,a
  if(!multi&&kidsOf(n,true).length)it.splice(3,0,{icon:"↳",label:"Sélectionner les bulles du niveau inférieur",fn:function(){selKids(n,false)}},{icon:"↳",label:"Sélectionner toutes les bulles de niveaux inférieurs",fn:function(){selKids(n,true)}});
  if(cur().mode==="notes"){/* mode Notes : pas de groupes */}
  else if(multi){var gs1={};ids.forEach(function(i){var x=getN(i);if(x&&x.grp)gs1[x.grp]=1});var g1=Object.keys(gs1);
-  if(g1.length===1)it.push({icon:"✎",label:grpTitle(g1[0])?"Modifier le titre du groupe":"Donner un titre au groupe",fn:function(){editGroupTitle(g1[0])}});
+  if(g1.length===1&&!grpTitle(g1[0]))it.push({icon:"✎",label:"Donner un titre au groupe",fn:function(){editGroupTitle(g1[0])}});
   it.push({icon:"group",label:"Regrouper les bulles",fn:groupSel});if(anyG)it.push({icon:"ungroup",label:"Dégrouper la sélection",fn:ungroupSel})}
- else if(n.grp)it.push({icon:"✎",label:grpTitle(n.grp)?"Modifier le titre du groupe":"Donner un titre au groupe",fn:function(){editGroupTitle(n.grp)}},{icon:"ungroup",label:"Dégrouper cette bulle",fn:function(){ungroupNodes([n])}});
+ else if(n.grp){if(!grpTitle(n.grp))it.push({icon:"✎",label:"Donner un titre au groupe",fn:function(){editGroupTitle(n.grp)}});it.push({icon:"ungroup",label:"Dégrouper cette bulle",fn:function(){ungroupNodes([n])}})}
  else it.push({icon:"group",label:"Créer un groupe",fn:function(){if(selIds().indexOf(n.id)<0){sel=n.id;ms={}}groupSel()}});
  it.push("-",{icon:"🗑",label:"Supprimer la bulle",danger:true,fn:function(){if(selIds().indexOf(n.id)<0){sel=n.id;ms={}}rm()}});
  return it}
@@ -1713,11 +1715,11 @@ $("selcancel").onclick=endSelMode;
  Array.prototype.forEach.call(document.querySelectorAll("#help i.m"),function(e){var k=e.getAttribute("data-m");
   e.innerHTML='<svg class="ms" viewBox="0 0 14 20"><path d="'+(k==="M"?M:k==="R"?R:L)+'" fill="var(--accent)"/><rect x="1" y="1" width="12" height="18" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1 8.5h12M7 1v7.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>'+(k==="L2"?"×2":k==="LD"?"✥":"")})})();
 function openCtxFor(t,cx,cy){if(linkFrom)endLink();var onImgL=false;
- var nd=t.closest&&t.closest(".node"),lk=t.closest&&t.closest(".lk"),gp=t.closest&&t.closest(".grp"),items;
+ var nd=t.closest&&t.closest(".node"),lk=t.closest&&t.closest(".lk"),gt=t.closest&&t.closest(".grpt"),gp=(t.closest&&t.closest(".grp"))||gt,items;
  if(!lk&&!nd&&selLink&&t.closest&&t.closest(".lkh"))lk={getAttribute:function(){return selLink}};
  if(nd){var id=nd.getAttribute("data-id"),onImg=!!(t.classList&&t.classList.contains("nimg"))&&selImg===id&&+t.getAttribute("data-i")===selImgI;if(sel!==id||selLink||(selImg&&!onImg)){sel=id;selLink=null;if(!onImg)selImg=null;draw();syncPanel()}var n=getN(id);if(!n)return;var onNote=!!(t.closest&&t.closest(".nbtn"))&&selNote===id&&!!n.note;if(!onNote&&selNote){selNote=null;draw()}onImgL=onImg;items=onNote?noteMenu(n):onImg?imgMenu(n,selImgI):nodeMenu(n)}
  else if(lk){var lid=lk.getAttribute("data-id"),l=(cur().links||[]).filter(function(x){return x.id===lid})[0];if(!l)return;if(selLink!==lid||sel){selLink=lid;sel=null;draw();syncPanel()}items=linkMenu(l)}
- else if(gp)items=grpMenu(gp.getAttribute("data-g"),toWorld({clientX:cx,clientY:cy}));
+ else if(gp)items=grpMenu(gp.getAttribute("data-g"),toWorld({clientX:cx,clientY:cy}),!!gt);
  else items=bgMenu(toWorld({clientX:cx,clientY:cy}),!selIds().length&&!selLink);
  if(cur().locked)items=(nd&&onImgL)?imgMenu(getN(nd.getAttribute("data-id")),selImgI,true):lockedMenu(nd&&getN(nd.getAttribute("data-id")));lastCtxT=Date.now();showCtx(cx,cy,items)}
 cv.addEventListener("contextmenu",function(e){e.preventDefault();openCtxFor(e.target,e.clientX,e.clientY)});
