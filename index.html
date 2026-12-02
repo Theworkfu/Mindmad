@@ -220,7 +220,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v149</div>
+    <div id="ver" title="Numéro de version de la page">v153</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -528,7 +528,7 @@ function draw(){modeBtn();
 var selLink=null,linkFrom=null,selNote=null;
 function edgePt(n,tx,ty){var cx=n.x+n.w/2,cy=n.y+n.h/2,dx=tx-cx,dy=ty-cy,sx=dx?(n.w/2)/Math.abs(dx):1e9,sy=dy?(n.h/2)/Math.abs(dy):1e9,t=Math.min(sx,sy);return[cx+dx*t,cy+dy*t]}
 function arrowHead(tip,from,g,L){L=L||15;var dx=tip[0]-from[0],dy=tip[1]-from[1],l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;var bx=tip[0]-dx*L,by=tip[1]-dy*L,px=-dy*L/2,py=dx*L/2;
- el("path",{"class":"lkarrow",d:"M"+tip[0]+","+tip[1]+" L"+(bx+px)+","+(by+py)+" L"+(bx-px)+","+(by-py)+" Z"},g)}
+ return el("path",{"class":"lkarrow",d:"M"+tip[0]+","+tip[1]+" L"+(bx+px)+","+(by+py)+" L"+(bx-px)+","+(by-py)+" Z"},g)}
 /* flèche : elle part et arrive perpendiculairement au bord touché (milieu du côté de chaque bulle qui fait face à l'autre, petit tronçon droit
    vers l'extérieur) ; entre les deux tronçons, segment droit, ou — si une bulle se trouve sur le trajet — plus court chemin à segments droits
    qui la contourne (marge de 10 px autour des bulles) */
@@ -669,11 +669,19 @@ function zapFrame(ts){if(!zapItems.length){zapRAF=0;return}zapRAF=requestAnimati
 /* tracé d'une flèche ; pendant le glisser en mode Notes, une flèche qui arrive sur une bulle tenue va vers sa place finale (celle qu'elle aura au lâcher) */
 function lkAt(l,a,b){var sv=null;if(drag&&drag.on&&drag.slot&&drag.mvset&&drag.slot[l.to]&&!drag.mvset[l.from]){sv=[b.x,b.y];b.x=drag.slot[l.to][0];b.y=drag.slot[l.to][1]}
  var G=linkGeom(l,a,b),SH=shaft(G,l);if(sv){b.x=sv[0];b.y=sv[1]}return{G:G,SH:SH}}
-function zapBuild(){var g=$("zap");g.innerHTML="";zapItems=[];zapIds={};if(drag&&drag.on&&cur().mode==="notes")return;var m=cur(),pos={};m.nodes.forEach(function(n){pos[n.id]=n});
+function zapBuild(){var g=$("zap");g.innerHTML="";zapItems=[];zapIds={};if(drag&&drag.on)return;/* pas d'animation pendant le déplacement d'une bulle (évite les saccades) */var m=cur(),pos={};m.nodes.forEach(function(n){pos[n.id]=n});
  zapPlan().forEach(function(r,idx){var a=pos[r.l.from],b=pos[r.l.to];if(!a||!b||CI.hid[r.l.from]||CI.hid[r.l.to])return;
   var LA=lkAt(r.l,a,b),D=LA.SH.d,ref=el("path",{"class":"zh",d:D},g),len=(ref.getTotalLength&&ref.getTotalLength())||lineLen(LA.SH.g),
    n=Math.max(1,Math.round(len/ZSP)),S=[],k,Q,M=Math.ceil(len/ZST),z={len:len,sp:len/n,es:[],S:S};
   for(k=0;k<=M;k++){Q=ref.getPointAtLength?ref.getPointAtLength(Math.min(len,k*ZST)):{x:0,y:0};S.push(Q.x,Q.y)}
+  /* le trajet se prolonge jusqu'à la pointe de la flèche (le triangle ne cache plus l'électron : il passe par-dessus, jusqu'au bout) */
+  (function(){var tip1=LA.SH.d1?LA.G.p1:null,tip2=LA.SH.d2?LA.G.p2:null;if(!tip1&&!tip2)return;
+   var pl=[],i2,cum=[0],tot=0,j;if(tip1)pl.push(tip1[0],tip1[1]);for(i2=0;i2<S.length;i2++)pl.push(S[i2]);if(tip2)pl.push(tip2[0],tip2[1]);
+   for(i2=2;i2<pl.length;i2+=2){tot+=Math.hypot(pl[i2]-pl[i2-2],pl[i2+1]-pl[i2-1]);cum.push(tot)}
+   var M2=Math.ceil(tot/ZST),NS=[];j=0;
+   for(k=0;k<=M2;k++){var dd3=Math.min(tot,k*ZST);while(j<cum.length-2&&cum[j+1]<dd3)j++;var sg=cum[j+1]-cum[j],uu=sg>0?(dd3-cum[j])/sg:0;
+    NS.push(pl[j*2]+(pl[j*2+2]-pl[j*2])*uu,pl[j*2+1]+(pl[j*2+3]-pl[j*2+1])*uu)}
+   S.length=0;for(i2=0;i2<NS.length;i2++)S.push(NS[i2]);len=tot;M=M2;n=Math.max(1,Math.round(len/ZSP));z.len=len;z.sp=len/n})();
   zapIds[r.l.id]=1;
   ((r.f&&r.b)?[1,-1]:[r.f?1:-1]).forEach(function(dir){/* traînée : de la couleur de la bulle de départ vers celle de la bulle d'arrivée, selon la position sur la flèche */
    var sN=dir>0?a:b,eN=dir>0?b:a,e={dir:dir,n:n,e:[],ph0:idx*.9+(dir<0?1.7:0),c0:zapRGB(COLORS[(sN.c||0)%COLORS.length]),c1:zapRGB(COLORS[(eN.c||0)%COLORS.length])},i,t;
@@ -702,9 +710,15 @@ function drawLinks(){zapBuild();var lg=$("links"),hg=$("lkh");lg.innerHTML="";hg
   var LA=lkAt(l,a,b),G=LA.G,p1=G.p1,p2=G.p2,SH=LA.SH,d=SH.d;
   var g=el("g",{"class":"lk"+(l.id===selLink?" sel":""),"data-id":l.id},lg);if(l.k!==undefined)g.style.setProperty("--lc",COLORS[l.k%COLORS.length]+"cc");
   function pick(e){e.stopPropagation();var t0=Date.now(),second=lastLk.id===l.id&&t0-lastLk.t<500;lastLk=second?{id:null,t:0}:{id:l.id,t:t0};selLink=l.id;sel=null;draw();syncPanel();if(second)editLabel(l)}
-  var hit=el("path",{"class":"lkhit",d:d},g);el("path",{"class":"lkline",d:d},g);
-  if(l.a!==0){var v2=SH.d2;if(v2)arrowHead(p2,[p2[0]-v2[0],p2[1]-v2[1]],g,SH.h2)}
-  if(l.a===2){var v1=SH.d1;if(v1)arrowHead(p1,[p1[0]-v1[0],p1[1]-v1[1]],g,SH.h1)}
+  var hit=el("path",{"class":"lkhit",d:d},g),ln=el("path",{"class":"lkline",d:d},g),hd2=null,hd1=null;
+  if(l.a!==0){var v2=SH.d2;if(v2)hd2=arrowHead(p2,[p2[0]-v2[0],p2[1]-v2[1]],g,SH.h2)}
+  if(l.a===2){var v1=SH.d1;if(v1)hd1=arrowHead(p1,[p1[0]-v1[0],p1[1]-v1[1]],g,SH.h1)}
+  /* flèche de la couleur des bulles qu'elle relie : dégradé de la bulle de départ vers la bulle d'arrivée (toutes les flèches, anciennes comprises, sauf la flèche sélectionnée) */
+  if(l.id!==selLink){var ca=COLORS[(a.c||0)%COLORS.length],cb=COLORS[(b.c||0)%COLORS.length];
+   if(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])>1){var gid2="lg"+String(l.id).replace(/[^A-Za-z0-9_-]/g,""),df2=el("defs",{},g),gr2=el("linearGradient",{id:gid2,gradientUnits:"userSpaceOnUse",x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1]},df2);
+    el("stop",{offset:0,"stop-color":ca,"stop-opacity":.8},gr2);el("stop",{offset:1,"stop-color":cb,"stop-opacity":.8},gr2);ln.style.stroke="url(#"+gid2+")"}
+   else ln.style.stroke=ca+"cc";
+   if(hd2)hd2.style.fill=cb+"cc";if(hd1)hd1.style.fill=ca+"cc"}
   if(l.label){var LN=strikeLines(String(l.label)),t=el("text",{"class":"lktext",x:G.mid[0],y:G.mid[1]+4-(LN.length-1)*7.5},g);
    addStrikeLines(t,LN,G.mid[0],15);
    t.addEventListener("pointerdown",function(e){if(e.button!==1)e.stopPropagation()});t.addEventListener("click",pick);t.addEventListener("dblclick",function(e){e.stopPropagation();editLabel(l)})}
@@ -1829,7 +1843,7 @@ function endDrag(e){
   else{/* une bulle non groupée déposée dans un cadre rejoint le groupe de ce cadre */
    pl.jn.forEach(function(p){p[0].grp=p[1]});if(pl.jn.length)toast(pl.jn.length>1?pl.jn.length+" bulles ajoutées au groupe.":"Bulle ajoutée au groupe.");
    placeFree(mv.map(function(x){return x.id}))}
-  save();draw();setTimeout(function(){dragged=false},0)}drag=null;clearGuides();ghostClear()}
+  save();draw();setTimeout(function(){dragged=false},0)}var wasDrag=!!(drag&&drag.on);drag=null;clearGuides();ghostClear();if(wasDrag)zapBuild()}
 window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
 cv.addEventListener("dblclick",function(e){if(e.target.closest&&e.target.closest(".node,.lk,.lkh,.lhandle,.tog"))return;if(linkFrom)return;addBubble(toWorld(e))});
 cv.addEventListener("wheel",function(e){if(e.target!==cv&&!(e.target.closest&&e.target.closest("#view")))return;e.preventDefault();var r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,k2=Math.max(.2,Math.min(3,tr.k*(e.deltaY<0?1.1:.9)));
