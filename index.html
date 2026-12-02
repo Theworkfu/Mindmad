@@ -220,7 +220,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v146</div>
+    <div id="ver" title="Numéro de version de la page">v149</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -652,16 +652,19 @@ function zapPlan(){var m=cur(),S=sel&&getNIn(m,sel);if(!S)return[];var L=m.links
 var ZV=110,ZSP=160,ZST=4,ZTK=18,ZTS=3.4,zapIds={};
 function zapAt(z,d){var k=Math.min(z.S.length/2-1,Math.max(0,d/ZST)),i=Math.floor(k),u=k-i,a=i*2,b=Math.min(a+2,z.S.length-2);return[z.S[a]+(z.S[b]-z.S[a])*u,z.S[a+1]+(z.S[b+1]-z.S[a+1])*u]}
 /* les électrons grossissent et rapetissent en boucle (la traînée garde la trace des tailles précédentes) */
+function zapRGB(h){var v=parseInt(h.slice(1),16);return[v>>16&255,v>>8&255,v&255]}
+/* couleur à la fraction u (0 = bulle de départ, 1 = bulle d'arrivée) de la flèche */
+function zapCol(e,u){return"rgb("+Math.round(e.c0[0]+(e.c1[0]-e.c0[0])*u)+","+Math.round(e.c0[1]+(e.c1[1]-e.c0[1])*u)+","+Math.round(e.c0[2]+(e.c1[2]-e.c0[2])*u)+")"}
 function zapSc(ts,ph){return zapRM?1:1+.5*Math.sin(ts/230+ph)}
-function zapSet(z,ts){var L=z.len,adv=zapRM?0:ts/1000*ZV,ci,i,k,e,d,dd,P,Q,o,t,sc;
+function zapSet(z,ts){var L=z.len,adv=zapRM?0:ts/1000*ZV,ci,i,k,e,d,dd,P,Q,o,t,sc,u;
  for(ci=0;ci<z.es.length;ci++){e=z.es[ci];e.o.setAttribute("r",(6+2.4*zapSc(ts,e.ph0)).toFixed(2));
   for(i=0;i<e.n;i++){d=((adv+i*z.sp+(e.dir<0?z.sp/2:0)+(zapRM?z.sp*.4:0))%L+L)%L;if(e.dir<0)d=L-d;
-   P=zapAt(z,d);o=Math.min(1,d/14,(L-d)/14);if(o<0)o=0;t=e.e[i];sc=zapSc(ts,t.ph);t.g.setAttribute("r",(5*sc).toFixed(2));t.c.setAttribute("r",(2.6*sc).toFixed(2));
+   P=zapAt(z,d);o=Math.min(1,d/14,(L-d)/14);if(o<0)o=0;t=e.e[i];sc=zapSc(ts,t.ph);u=e.dir>0?d/L:(L-d)/L;t.c.style.stroke=t.g.style.fill=zapCol(e,u);t.g.setAttribute("r",(5*sc).toFixed(2));t.c.setAttribute("r",(2.6*sc).toFixed(2));
    t.g.setAttribute("cx",P[0].toFixed(1));t.g.setAttribute("cy",P[1].toFixed(1));t.g.style.opacity=(.25*o).toFixed(2);
    t.c.setAttribute("cx",P[0].toFixed(1));t.c.setAttribute("cy",P[1].toFixed(1));t.c.style.opacity=o.toFixed(2);
    for(k=0;k<ZTK;k++){dd=d-e.dir*(k+1)*ZTS;
     if(dd<0||dd>L){t.t[k].style.opacity=0;continue}
-    Q=zapAt(z,dd);t.t[k].setAttribute("r",((2.4-1.9*k/(ZTK-1))*zapSc(ts-(k+1)*ZTS/ZV*1000,t.ph)).toFixed(2));t.t[k].setAttribute("cx",Q[0].toFixed(1));t.t[k].setAttribute("cy",Q[1].toFixed(1));t.t[k].style.opacity=(o*.85*(1-(k+1)/(ZTK+1))).toFixed(2)}}}}
+    Q=zapAt(z,dd);u=e.dir>0?dd/L:(L-dd)/L;t.t[k].style.fill=zapCol(e,u);t.t[k].setAttribute("r",((2.4-1.9*k/(ZTK-1))*zapSc(ts-(k+1)*ZTS/ZV*1000,t.ph)).toFixed(2));t.t[k].setAttribute("cx",Q[0].toFixed(1));t.t[k].setAttribute("cy",Q[1].toFixed(1));t.t[k].style.opacity=(o*.85*(1-(k+1)/(ZTK+1))).toFixed(2)}}}}
 function zapFrame(ts){if(!zapItems.length){zapRAF=0;return}zapRAF=requestAnimationFrame(zapFrame);zapItems.forEach(function(z){zapSet(z,ts)})}
 /* tracé d'une flèche ; pendant le glisser en mode Notes, une flèche qui arrive sur une bulle tenue va vers sa place finale (celle qu'elle aura au lâcher) */
 function lkAt(l,a,b){var sv=null;if(drag&&drag.on&&drag.slot&&drag.mvset&&drag.slot[l.to]&&!drag.mvset[l.from]){sv=[b.x,b.y];b.x=drag.slot[l.to][0];b.y=drag.slot[l.to][1]}
@@ -672,15 +675,16 @@ function zapBuild(){var g=$("zap");g.innerHTML="";zapItems=[];zapIds={};if(drag&
    n=Math.max(1,Math.round(len/ZSP)),S=[],k,Q,M=Math.ceil(len/ZST),z={len:len,sp:len/n,es:[],S:S};
   for(k=0;k<=M;k++){Q=ref.getPointAtLength?ref.getPointAtLength(Math.min(len,k*ZST)):{x:0,y:0};S.push(Q.x,Q.y)}
   zapIds[r.l.id]=1;
-  ((r.f&&r.b)?[1,-1]:[r.f?1:-1]).forEach(function(dir){var e={dir:dir,n:n,e:[],ph0:idx*.9+(dir<0?1.7:0)},i,t;
-   /* départ de la flèche : lueur qui s'estompe sur ~56 px, trait un peu plus épais, halo qui respire */
+  ((r.f&&r.b)?[1,-1]:[r.f?1:-1]).forEach(function(dir){/* traînée : de la couleur de la bulle de départ vers celle de la bulle d'arrivée, selon la position sur la flèche */
+   var sN=dir>0?a:b,eN=dir>0?b:a,e={dir:dir,n:n,e:[],ph0:idx*.9+(dir<0?1.7:0),c0:zapRGB(COLORS[(sN.c||0)%COLORS.length]),c1:zapRGB(COLORS[(eN.c||0)%COLORS.length])},i,t;
+   /* départ de la flèche : lueur de la couleur de la bulle de départ, qui s'estompe sur ~56 px, trait un peu plus épais, halo qui respire */
    var pts=[],q,m2=Math.min(M,Math.ceil(56/ZST)),gid="zg"+idx+(dir>0?"f":"b"),df=el("defs",{},g),gr=el("linearGradient",{id:gid,gradientUnits:"userSpaceOnUse"},df),dd2;
    for(q=0;q<=m2;q++){k=dir>0?q:M-q;pts.push(S[k*2],S[k*2+1])}
    gr.setAttribute("x1",pts[0]);gr.setAttribute("y1",pts[1]);gr.setAttribute("x2",pts[pts.length-2]);gr.setAttribute("y2",pts[pts.length-1]);
-   el("stop",{offset:0,"stop-color":"#35c3ff","stop-opacity":1},gr);el("stop",{offset:1,"stop-color":"#35c3ff","stop-opacity":0},gr);
+   var sc0=COLORS[(sN.c||0)%COLORS.length];el("stop",{offset:0,"stop-color":sc0,"stop-opacity":1},gr);el("stop",{offset:1,"stop-color":sc0,"stop-opacity":0},gr);
    dd2="M"+pts[0]+","+pts[1];for(q=2;q<pts.length;q+=2)dd2+=" L"+pts[q]+","+pts[q+1];
    el("path",{"class":"zs h",d:dd2,stroke:"url(#"+gid+")"},g);el("path",{"class":"zs l",d:dd2,stroke:"url(#"+gid+")"},g);
-   e.o=el("circle",{"class":"zo",cx:pts[0],cy:pts[1],r:7},g);
+   e.o=el("circle",{"class":"zo",cx:pts[0],cy:pts[1],r:7},g);e.o.style.fill=sc0;
    for(i=0;i<n;i++){t={t:[],ph:i*1.3+idx*.7+(dir<0?2:0)};
     for(k=0;k<ZTK;k++)t.t.push(el("circle",{"class":"ze t",r:(2.4-1.9*k/(ZTK-1)).toFixed(2),cx:0,cy:0},g));
     t.g=el("circle",{"class":"ze g",r:5,cx:0,cy:0},g);t.c=el("circle",{"class":"ze c",r:2.6,cx:0,cy:0},g);e.e.push(t)}
