@@ -96,7 +96,7 @@ button:disabled{opacity:.4;cursor:default}
 
 .lkh{fill:var(--panel);stroke:var(--link);cursor:grab}
 .lkh.m{fill:var(--link)}
-.node.held{opacity:.55}/* bulle(s) tenue(s) pendant le glisser : un peu transparentes pour voir la bulle en dessous */
+.node.dim{opacity:.22}.lk.dim{opacity:.18}.node.held{opacity:.55}/* bulle(s) tenue(s) pendant le glisser : un peu transparentes pour voir la bulle en dessous */
 .node.dropt{filter:drop-shadow(0 0 9px var(--accent))}
 .node.dropt rect.box{stroke:var(--accent);stroke-width:5;fill:color-mix(in srgb,var(--accent) 20%,var(--node))}
 #trashbox{position:fixed;inset:0;z-index:40;background:rgba(8,12,16,.55);display:none;align-items:center;justify-content:center;padding:24px}
@@ -220,7 +220,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v153</div>
+    <div id="ver" title="Numéro de version de la page">v154</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -392,7 +392,7 @@ window.addEventListener("storage",function(e){if(e.key!=="mm_maps"||!e.newValue)
 var USED=store.get("mm_used",{});
 function touchMap(){if(!USED)return;try{USED[curId]=Date.now();localStorage.setItem("mm_used",JSON.stringify(USED))}catch(e){}}
 var imgCache={};
-var sel=null,selImg=null,selImgI=0,ms={},selMode=false,moveMode=false,sg=null,ctxSkip=null,ctxSkipT=0,tr={x:60,y:0,k:1};
+var sel=null,selImg=null,selImgI=0,ms={},selMode=false,selKind="nodes",moveMode=false,sg=null,ctxSkip=null,ctxSkipT=0,tr={x:60,y:0,k:1};
 function cur(){return maps.find(function(m){return m.id===curId})||maps[0]}
 /* date de modification de chaque carte : mise à jour seulement quand son contenu change réellement (pas quand on l'ouvre) */
 function hashStr(t){var h=5381,i;for(i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h}
@@ -448,7 +448,7 @@ function renderTrash(){var box=$("trashlist");box.innerHTML="";purgeTrash();updT
 function openTrash(){renderTrash();$("trashbox").classList.add("on")}
 /* historique annuler / rétablir : un instantané de la carte à chaque modification (les images intégrées ne sont stockées qu'une fois) */
 var H={},pool={},poolR=[],poolN=0;
-function snap(m){return JSON.stringify(m,function(k,v){if(k==="w"||k==="h"||k==="th"||k==="iw"||k==="ih"||k==="mod"||k==="_h"||k==="_g"||k==="locked"||k==="folder")return undefined;
+function snap(m){return JSON.stringify(m,function(k,v){if(k==="w"||k==="h"||k==="th"||k==="iw"||k==="ih"||k==="mod"||k==="_h"||k==="_g"||k==="locked"||k==="folder"||k==="snap")return undefined;
  if((k==="img"||k==="bg")&&typeof v==="string"&&v.indexOf("data:")===0){var id=pool[v];if(id===undefined){id=poolN++;pool[v]=id;poolR[id]=v}return"\u0001"+id}if(k==="more"&&Array.isArray(v))return v.map(function(x){if(typeof x==="string"&&x.indexOf("data:")===0){var j=pool[x];if(j===undefined){j=poolN++;pool[x]=j;poolR[j]=x}return"\u0001"+j}return x});return v})}
 function unsnap(t){return JSON.parse(t,function(k,v){if(k==="more"&&Array.isArray(v))return v.map(function(x){return typeof x==="string"&&x.charCodeAt(0)===1?poolR[+x.slice(1)]:x});return((k==="img"||k==="bg")&&typeof v==="string"&&v.charCodeAt(0)===1)?poolR[+v.slice(1)]:v})}
 function ensureHist(m){if(!H[m.id])H[m.id]={s:[snap(m)],i:0,k:null,t:0}}
@@ -460,7 +460,7 @@ function record(key){var m=cur(),h=H[m.id],t=snap(m);if(!h){H[m.id]={s:[t],i:0,k
  else{h.s=h.s.slice(0,h.i+1);h.s.push(t);h.i++;if(h.s.length>80){h.s.shift();h.i--}}
  h.k=key||null;h.t=now}
 function updHist(){var h=H[cur().id],lk=!!cur().locked;$("bUndo").disabled=lk||!(h&&h.i>0);$("bRedo").disabled=lk||!(h&&h.i<h.s.length-1)}
-function applyHist(m,h){var n=unsnap(h.s[h.i]);n.id=m.id;if(m.locked)n.locked=true;if(m.folder)n.folder=m.folder;maps[maps.indexOf(m)]=n;pruneLinks(n);
+function applyHist(m,h){var n=unsnap(h.s[h.i]);n.id=m.id;if(m.locked)n.locked=true;if(m.folder)n.folder=m.folder;if(m.snap===false)n.snap=false;maps[maps.indexOf(m)]=n;pruneLinks(n);
  if(sel&&!getNIn(n,sel))sel=null;if(selLink&&!(n.links||[]).some(function(l){return l.id===selLink}))selLink=null;
  endLink();h.k=null;persist();refreshMaps();draw();syncPanel()}
 function undo(){if(LK())return;var m=cur(),h=H[m.id];if(!h||h.i<=0){toast("Rien à annuler.");return}h.i--;applyHist(m,h)}
@@ -475,9 +475,10 @@ function imgUrl(v){return v?((imgCache&&imgCache[v])||v):""}
 /* ---------- rendu ---------- */
 function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 function draw(){modeBtn();
- hideTip();var m=cur();m.nodes.forEach(measure);CI=colInfo(m);applyBg(m);updLock();
+ hideTip();var m=cur();m.nodes.forEach(measure);CI=colInfo(m);applyBg(m);updLock();updSnap();
  Object.keys(ms).forEach(function(k){if(!getNIn(m,k)||CI.hid[k])delete ms[k]});if(!sel||!ms[sel]||Object.keys(ms).length<2)ms={};
  if(sel&&CI.hid[sel])sel=null;if(selLink){var sl=(m.links||[]).filter(function(l){return l.id===selLink})[0];if(!sl||CI.hid[sl.from]||CI.hid[sl.to])selLink=null}
+  Object.keys(lms).forEach(function(k){var lk0=(m.links||[]).filter(function(l){return l.id===k})[0];if(!lk0||CI.hid[lk0.from]||CI.hid[lk0.to])delete lms[k]});if(!selLink||!lms[selLink]||Object.keys(lms).length<2)lms={};
  if(selNote){var sn=getNIn(m,selNote);if(!sn||!sn.note||selNote!==sel||Object.keys(ms).length>1||selLink||selImg)selNote=null}
  {var si=selImg&&getNIn(m,selImg);if(!si||selImgI>=imgsOf(si).length||selImg!==sel||Object.keys(ms).length>1||selLink)selImg=null}
  var ng=$("nodes");ng.innerHTML="";$("edges").innerHTML="";drawGroups(m);
@@ -523,9 +524,19 @@ function draw(){modeBtn();
    lh.addEventListener("click",function(e){e.stopPropagation()});lh.addEventListener("dblclick",function(e){e.stopPropagation()})}
  });
  var sg=ng.querySelector(".node.sel,.node.isel");if(sg)ng.appendChild(sg);
- drawLinks();updHist();updTrash();applyT();
+ drawLinks();applyDim();updHist();updTrash();applyT();
 }
-var selLink=null,linkFrom=null,selNote=null;
+var selLink=null,lms={},linkFrom=null,selNote=null;
+/* sélection de plusieurs flèches : lms (comme ms pour les bulles), selLink reste la dernière */
+function linkIds(){var k=Object.keys(lms);return k.length>1?k:(selLink?[selLink]:[])}
+function isSelLk(id){return id===selLink||!!lms[id]}
+function toggleSelLink(id){var ids=linkIds(),i=ids.indexOf(id);if(i<0)ids.push(id);else ids.splice(i,1);lms={};if(ids.length>1)ids.forEach(function(x){lms[x]=1});selLink=ids.length?(i<0?id:ids[ids.length-1]):null;sel=null;ms={};selImg=null;selNote=null;draw();syncPanel()}
+function removeLinks(ids){if(LK())return;var m=cur(),d={};ids.forEach(function(i){d[i]=1});m.links=(m.links||[]).filter(function(l){return!d[l.id]});selLink=null;lms={};save();draw();syncPanel()}
+function linksMenu(ids){var m=cur(),ls=ids.map(function(i){return(m.links||[]).filter(function(l){return l.id===i})[0]}).filter(Boolean),n=ls.length;
+ function setA(v){return function(){ls.forEach(function(l){l.a=v;delete l.rv});save();draw();syncPanel()}}
+ return[{icon:"⇄",label:"Inverser le sens",fn:function(){ls.forEach(function(l){if((l.a===undefined?1:l.a)===1){flipLink(l);l.rv=!l.rv;if(!l.rv)delete l.rv}});save();draw();syncPanel()}},{icon:"→",label:"Flèches simples",fn:setA(1)},{icon:"⇄",label:"Doubles flèches",fn:setA(2)},{icon:"—",label:"Simples traits, sans flèche",fn:setA(0)},"-",{icon:"🗑",label:"Supprimer les "+n+" liens",danger:true,fn:function(){removeLinks(ids)}}]}
+function linksIn(test){var out=[],m=cur(),els=document.querySelectorAll("#links .lk");
+ for(var i=0;i<els.length;i++){var g=els[i],id=g.getAttribute("data-id"),l=(m.links||[]).filter(function(x){return x.id===id})[0],p=g.querySelector(".lkline");if(!l||!p||!p.getTotalLength||CI.hid[l.from]||CI.hid[l.to])continue;var L=p.getTotalLength(),st=Math.max(4,L/60),k,pt,hit=false;for(k=0;k<=L&&!hit;k+=st){pt=p.getPointAtLength(k);if(test(pt.x,pt.y))hit=true}if(!hit){pt=p.getPointAtLength(L);if(test(pt.x,pt.y))hit=true}if(hit)out.push(id)}return out}
 function edgePt(n,tx,ty){var cx=n.x+n.w/2,cy=n.y+n.h/2,dx=tx-cx,dy=ty-cy,sx=dx?(n.w/2)/Math.abs(dx):1e9,sy=dy?(n.h/2)/Math.abs(dy):1e9,t=Math.min(sx,sy);return[cx+dx*t,cy+dy*t]}
 function arrowHead(tip,from,g,L){L=L||15;var dx=tip[0]-from[0],dy=tip[1]-from[1],l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;var bx=tip[0]-dx*L,by=tip[1]-dy*L,px=-dy*L/2,py=dx*L/2;
  return el("path",{"class":"lkarrow",d:"M"+tip[0]+","+tip[1]+" L"+(bx+px)+","+(by+py)+" L"+(bx-px)+","+(by-py)+" Z"},g)}
@@ -631,12 +642,17 @@ function shaft(G,l){var P=G.pts.map(function(p){return p.slice()}),n=P.length,p1
    qui l'alimentent (jusqu'aux bulles de départ) ; sur les flèches qui en partent, un seul cran.
    Les simples traits sont ignorés ; une double flèche est parcourue dans un sens puis dans l'autre. */
 var zapItems=[],zapRAF=0,zapLast=0,zapRM=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
-function zapPlan(){var m=cur(),S=sel&&getNIn(m,sel);if(!S)return[];var L=m.links||[],res={},A=[];
+/* bulles et flèches étrangères à l'animation : estompées (pas pendant un déplacement, ni s'il n'y a aucune flèche animée) */
+function applyDim(){var kN={},kL={},dim=false,i,els;
+ if(!(drag&&drag.on)){var P=zapPlan();if(P.length){dim=true;P.forEach(function(r){kL[r.l.id]=1;kN[r.l.from]=1;kN[r.l.to]=1});selIds().forEach(function(x){kN[x]=1})}}
+ els=document.querySelectorAll("#nodes .node");for(i=0;i<els.length;i++)els[i].classList.toggle("dim",dim&&!kN[els[i].getAttribute("data-id")]);
+ els=document.querySelectorAll("#links .lk");for(i=0;i<els.length;i++)els[i].classList.toggle("dim",dim&&!kL[els[i].getAttribute("data-id")])}
+function zapPlan(){var m=cur(),SS=selIds().map(function(i){return getNIn(m,i)}).filter(Boolean);if(!SS.length)return[];var L=m.links||[],res={},A=[];
  function mark(l,fw){var r=res[l.id]||(res[l.id]={l:l,f:0,b:0});if(fw)r.f=1;else r.b=1}
  /* un « arc » = une flèche dans un sens ; une double flèche donne deux arcs */
  L.forEach(function(l){if(l.from===l.to)return;var a=l.a===undefined?1:l.a;if(!a)return;A.push({l:l,u:l.from,v:l.to});if(a===2)A.push({l:l,u:l.to,v:l.from})});
  function markArc(r){mark(r.l,r.u===r.l.from);if(r.l.a===2)mark(r.l,r.u!==r.l.from)}
- var hasIn={},G={},B={},q;A.forEach(function(r){hasIn[r.v]=1});
+ var hasIn={},q;A.forEach(function(r){hasIn[r.v]=1});SS.forEach(function(S){var G={},B={};
  /* sources = cellules sur lesquelles n'arrive aucune flèche ; G = cellules alimentées depuis une source (sans repasser par la bulle sélectionnée) */
  q=[];m.nodes.forEach(function(n){if(n.id!==S.id&&!hasIn[n.id]){G[n.id]=1;q.push(n.id)}});
  while(q.length){var x=q.pop();A.forEach(function(r){if(r.u===x&&r.v!==S.id&&!G[r.v]){G[r.v]=1;q.push(r.v)}})}
@@ -645,7 +661,7 @@ function zapPlan(){var m=cur(),S=sel&&getNIn(m,sel);if(!S)return[];var L=m.links
  A.forEach(function(r){
   if(r.u===S.id){markArc(r);return}          /* flèches qui partent de la bulle : jusqu'à leur extrémité, pas plus loin */
   if(G[r.u]&&B[r.v])markArc(r)               /* chemins source → … → bulle sélectionnée, dans le sens des flèches */
- });
+ });});
  return Object.keys(res).map(function(k){return res[k]})}
 /* rendu : des électrons cheminent sur les flèches concernées, dans le sens de la flèche, en laissant une traînée derrière eux ;
    une double flèche porte des électrons dans les deux sens. Les flèches elles-mêmes ne changent pas d'aspect. */
@@ -708,13 +724,13 @@ var lastLk={id:null,t:0};
 function drawLinks(){zapBuild();var lg=$("links"),hg=$("lkh");lg.innerHTML="";hg.innerHTML="";var m=cur(),L=m.links||[];if(!L.length)return;var pos={};m.nodes.forEach(function(n){pos[n.id]=n});
  L.forEach(function(l){var a=pos[l.from],b=pos[l.to];if(!a||!b||CI.hid[l.from]||CI.hid[l.to])return;
   var LA=lkAt(l,a,b),G=LA.G,p1=G.p1,p2=G.p2,SH=LA.SH,d=SH.d;
-  var g=el("g",{"class":"lk"+(l.id===selLink?" sel":""),"data-id":l.id},lg);if(l.k!==undefined)g.style.setProperty("--lc",COLORS[l.k%COLORS.length]+"cc");
-  function pick(e){e.stopPropagation();var t0=Date.now(),second=lastLk.id===l.id&&t0-lastLk.t<500;lastLk=second?{id:null,t:0}:{id:l.id,t:t0};selLink=l.id;sel=null;draw();syncPanel();if(second)editLabel(l)}
+  var g=el("g",{"class":"lk"+(isSelLk(l.id)?" sel":""),"data-id":l.id},lg);if(l.k!==undefined)g.style.setProperty("--lc",COLORS[l.k%COLORS.length]+"cc");
+  function pick(e){e.stopPropagation();if(e.shiftKey){lastLk={id:null,t:0};toggleSelLink(l.id);return}var t0=Date.now(),second=lastLk.id===l.id&&t0-lastLk.t<500;lastLk=second?{id:null,t:0}:{id:l.id,t:t0};selLink=l.id;sel=null;lms={};draw();syncPanel();if(second)editLabel(l)}
   var hit=el("path",{"class":"lkhit",d:d},g),ln=el("path",{"class":"lkline",d:d},g),hd2=null,hd1=null;
   if(l.a!==0){var v2=SH.d2;if(v2)hd2=arrowHead(p2,[p2[0]-v2[0],p2[1]-v2[1]],g,SH.h2)}
   if(l.a===2){var v1=SH.d1;if(v1)hd1=arrowHead(p1,[p1[0]-v1[0],p1[1]-v1[1]],g,SH.h1)}
   /* flèche de la couleur des bulles qu'elle relie : dégradé de la bulle de départ vers la bulle d'arrivée (toutes les flèches, anciennes comprises, sauf la flèche sélectionnée) */
-  if(l.id!==selLink){var ca=COLORS[(a.c||0)%COLORS.length],cb=COLORS[(b.c||0)%COLORS.length];
+  if(!isSelLk(l.id)){var ca=COLORS[(a.c||0)%COLORS.length],cb=COLORS[(b.c||0)%COLORS.length];
    if(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])>1){var gid2="lg"+String(l.id).replace(/[^A-Za-z0-9_-]/g,""),df2=el("defs",{},g),gr2=el("linearGradient",{id:gid2,gradientUnits:"userSpaceOnUse",x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1]},df2);
     el("stop",{offset:0,"stop-color":ca,"stop-opacity":.8},gr2);el("stop",{offset:1,"stop-color":cb,"stop-opacity":.8},gr2);ln.style.stroke="url(#"+gid2+")"}
    else ln.style.stroke=ca+"cc";
@@ -724,7 +740,7 @@ function drawLinks(){zapBuild();var lg=$("links"),hg=$("lkh");lg.innerHTML="";hg
    t.addEventListener("pointerdown",function(e){if(e.button!==1)e.stopPropagation()});t.addEventListener("click",pick);t.addEventListener("dblclick",function(e){e.stopPropagation();editLabel(l)})}
   hit.addEventListener("pointerdown",function(e){if(e.button!==1)e.stopPropagation()});hit.addEventListener("dblclick",function(e){e.stopPropagation();editLabel(l)});
   hit.addEventListener("click",pick);
-  if(l.id===selLink){
+  if(l.id===selLink&&Object.keys(lms).length<2){
    handle(hg,p1,"a",l);handle(hg,p2,"b",l)}})}
 function flipLink(l){var f=l.from;l.from=l.to;l.to=f;if(l.sd)l.sd=[-l.sd[0],-l.sd[1]]}
 window.addEventListener("pointermove",function(e){if(!hd)return;var m=cur(),l=(m.links||[]).filter(function(x){return x.id===hd.id})[0];if(!l){hd=null;return}
@@ -858,7 +874,7 @@ function setMode(mode){var m=cur();if(LK()||(m.mode||"schema")===mode)return;
  if(mode==="notes"){m.nodes.forEach(function(n){n.sx=n.x;n.sy=n.y});m.mode="notes";autoLayout(m)}
  else{var firstSch=!m.sch1&&!m.nodes.some(function(n){return n.sx!==undefined});m.sch1=true;
   /* 1re fois en mode Schéma sur cette carte : magnétisme et verrou désactivés */
-  if(firstSch){if(m.locked)delete m.locked;if(SNAP){SNAP=false;store.set("mm_snap",false)}updSnap();updLock()}
+  if(firstSch){if(m.locked)delete m.locked;if(m.snap!==false)m.snap=false;updSnap();updLock()}
   m.mode="schema";var by={},hp=firstParents(m),late=[];m.nodes.forEach(function(n){by[n.id]=n;if(n.sx!==undefined){n.x=n.sx;n.y=n.sy;delete n.sx;delete n.sy}else late.push(n)});
   /* bulles créées en mode Notes : placées à côté de leur mère, dans un emplacement libre */
   /* carte née en mode Notes (aucune position de schéma mémorisée) : on garde l'arbre tel qu'il est, rien ne bouge */
@@ -880,9 +896,9 @@ function refreshMaps(){syncUrl();if(HOME)renderHome();var t=$("mTitle");if(t.que
 function viewCenter(){var cv=$("cv");return[(cv.clientWidth/2-tr.x)/tr.k,(cv.clientHeight/2-tr.y)/tr.k]}
 function toWorld(e){var r=$("cv").getBoundingClientRect();return[(e.clientX-r.left-tr.x)/tr.k,(e.clientY-r.top-tr.y)/tr.k]}
 function spawn(cx,cy,c,txt,noSettle){var m=cur(),ln=m.nodes[m.nodes.length-1],n={id:uid(),t:txt||"",c:c||0,img:"",x:0,y:0,al:"l"};/* texte aligné à gauche par défaut */measure(n);n.x=Math.round(cx-n.w/2);n.y=Math.round(cy-n.h/2);m.nodes.push(n);if(!noSettle)unover(n);return n}
-function addBubble(c,noEdit){if(LK())return;var p=c||viewCenter(),n=spawn(p[0],p[1],0);sel=n.id;selLink=null;save();draw();syncPanel();if(!noEdit)openEd(n.id,true)}
+function addBubble(c,noEdit){if(LK())return;var p=c||viewCenter(),n=spawn(p[0],p[1],lastCol);sel=n.id;selLink=null;save();draw();syncPanel();if(!noEdit)openEd(n.id,true)}
 function addLinked(){if(LK())return;var f=getN(sel);if(!f){toast("Sélectionnez d’abord une bulle.");return}delete f.col;var m=cur(),kids=m.links.filter(function(l){return l.from===f.id}).map(function(l){return getNIn(m,l.to)}).filter(function(c){return c&&!CI.hid[c.id]&&c.x>=f.x+f.w});
- var n=spawn(f.x+f.w+150,f.y+f.h/2,f.c||0,"",true);
+ var n=spawn(f.x+f.w+150,f.y+f.h/2,f.c||0,"",true);lastCol=n.c;
  if(kids.length){n.x=kids[0].x;n.y=Math.round(Math.max.apply(null,kids.map(function(c){return c.y+c.h}))+GAP)}
  unover(n);
  m.links.push({id:uid(),from:f.id,to:n.id,label:"",a:1,sd:[1,0]});sel=n.id;selLink=null;save();draw();syncPanel();openEd(n.id,true)}
@@ -892,7 +908,7 @@ function addSibling(){if(LK())return;var f=getN(sel);if(!f){toast("Sélectionnez
  if(!pl.length){toast("Cette bulle n’a pas de bulle parente : Tab crée une bulle reliée.");return}
  pl.forEach(function(p){delete p.col});
  var sibs=[f];m.links.forEach(function(l){if(l.from===pl[0].id){var c=getNIn(m,l.to);if(c&&c!==f&&!CI.hid[c.id]&&Math.abs(c.x-f.x)<40)sibs.push(c)}});
- var n=spawn(f.x+f.w/2,f.y+f.h/2,0,"",true);n.c=f.c||0;n.x=f.x;n.y=Math.round(f.y+f.h+GAP);unover(n);
+ var n=spawn(f.x+f.w/2,f.y+f.h/2,0,"",true);n.c=f.c||0;lastCol=n.c;n.x=f.x;n.y=Math.round(f.y+f.h+GAP);unover(n);
  if(m.mode==="notes"){/* rangement automatique : la nouvelle bulle passe juste après la bulle sélectionnée */var hp0=firstParents(m),pp=hp0[f.id],S=m.nodes.filter(function(x){return x!==n&&hp0[x.id]===pp}).sort(function(a,b){return(a.ord!==undefined?a.ord:1e9+m.nodes.indexOf(a))-(b.ord!==undefined?b.ord:1e9+m.nodes.indexOf(b))||a.y-b.y});S.splice(S.indexOf(f)+1,0,n);S.forEach(function(x,i){x.ord=i})}
  pl.forEach(function(p){var l0=m.links.filter(function(x){return x.from===p.id&&x.to===f.id})[0];m.links.push({id:uid(),from:p.id,to:n.id,label:"",a:1,sd:(l0&&l0.sd)?l0.sd.slice():[1,0]})});
  sel=n.id;selLink=null;ms={};save();draw();syncPanel();openEd(n.id,true)}
@@ -980,9 +996,9 @@ function lockedMenu(n){var it=[];if(n&&n.note)it.push({icon:"📝",label:"Lire l
  it.push({icon:"🔓",label:"Déverrouiller la carte",fn:toggleLock},{icon:"⌖",label:"Recentrer la vue",fn:fit},{icon:"⤓",label:"Exporter la carte…",fn:exportAct});return it}
 $("bLock").onclick=toggleLock;
 /* magnétisme : pendant un déplacement, la bulle (ou le bloc) s'aligne sur les bords et centres des autres bulles proches ; Alt = l'ignorer */
-var SNAP=store.get("mm_snap",true)!==false;
-function updSnap(){var b=$("bSnap");b.classList.toggle("on",SNAP);b.title=SNAP?"Magnétisme activé : les bulles s’alignent sur les autres pendant le déplacement (Alt : l’ignorer). Cliquer pour le désactiver":"Magnétisme désactivé. Cliquer pour l’activer";b.setAttribute("aria-label",b.title)}
-$("bSnap").onclick=function(){SNAP=!SNAP;store.set("mm_snap",SNAP);updSnap();toast(SNAP?"Magnétisme activé.":"Magnétisme désactivé.")};
+var lastCol=+store.get("mm_lastcol",0)||0; function snapOn(){try{return cur().snap!==false}catch(e){return true}}
+function updSnap(){var b=$("bSnap"),SN=snapOn();b.classList.toggle("on",SN);b.title=SN?"Magnétisme activé : les bulles s’alignent sur les autres pendant le déplacement (Alt : l’ignorer). Cliquer pour le désactiver":"Magnétisme désactivé. Cliquer pour l’activer";b.setAttribute("aria-label",b.title)}
+$("bSnap").onclick=function(){var m=cur();if(m.snap===false)delete m.snap;else m.snap=false;m.mod=Date.now();persist();updSnap();toast(snapOn()?"Magnétisme activé.":"Magnétisme désactivé.")};
 updSnap();
 function clearGuides(){var G=$("guides");if(G)G.innerHTML=""}
 /* bulle + toutes ses filles : celles qui ne sont alimentées que par des bulles déplacées (même groupe, ou sans groupe). Les filles d'une autre branche ou d'un autre groupe restent. */
@@ -1664,7 +1680,7 @@ function selKids(n,all){var ids=all?allKidsOf(n):kidsOf(n,true);if(!ids.length)r
  ms={};ms[n.id]=true;ids.forEach(function(i){ms[i]=true});sel=n.id;selLink=null;selImg=null;selNote=null;draw();syncPanel()}
 function nodeMenu(n){var ids=selIds(),multi=ids.length>1&&ids.indexOf(n.id)>=0,anyG=multi&&ids.some(function(i){var x=getN(i);return x&&x.grp});
  var it=[
- {colors:true,cur:n.c||0,fn:function(i){var ids2=selIds();if(ids2.indexOf(n.id)<0)ids2=[n.id];ids2.forEach(function(id){var x=getN(id);if(x)x.c=i});save();draw();syncPanel()}},
+ {colors:true,cur:n.c||0,fn:function(i){var ids2=selIds();if(ids2.indexOf(n.id)<0)ids2=[n.id];ids2.forEach(function(id){var x=getN(id);if(x)x.c=i});lastCol=i;store.set("mm_lastcol",i);save();draw();syncPanel()}},
  {icon:"📝",label:n.note?"Modifier la note":"Ajouter une note",fn:function(){openNote(n.id)}},
   {icon:"🖼",label:"Ajouter des images…",fn:function(){upTarget=n.id;$("upl").click()}},
  "-",
@@ -1697,7 +1713,7 @@ function linkMenu(l){var it=[],a=l.a===undefined?1:l.a;
 /* menu du fond ; withMap : entrées qui concernent la carte entière (recentrer, exporter, supprimer), seulement pour un clic droit dans le vide quand rien n'est sélectionné */
 function bgMenu(pt,withMap){var it=[];if(!selIds().length&&!selLink)it.push({icon:"bulle",label:"Nouvelle bulle ici",fn:function(){addBubble(pt)}});
  if(CLIP&&CLIP.nodes.length)it.push({icon:"📥",label:CLIP.nodes.length>1?"Coller les bulles ici":"Coller la bulle ici",fn:function(){pasteClip(pt)}});
- if(!selIds().length&&!selLink)it.push({icon:"sel",label:"Sélectionner plusieurs bulles",fn:startSelMode});
+ if(!selIds().length&&!selLink){it.push({icon:"sel",label:"Sélectionner plusieurs bulles",fn:function(){startSelMode()}});it.push({icon:"sel",label:"Sélectionner plusieurs flèches",fn:function(){startSelMode("links")}})}
  if(!selIds().length&&!selLink){it.push({icon:"🖼",label:cur().bg?"Changer le fond d’écran…":"Mettre un fond d’écran…",fn:pickBg});if(cur().bg)it.push({icon:"✕",label:"Retirer le fond d’écran",fn:clearBg})}
  var NT=cur().mode==="notes";
  if(selIds().length>1){it.push({icon:"⧉",label:"Copier la sélection",fn:copyAct},{icon:"✂",label:"Couper la sélection",fn:cutAct});if(!NT)it.push({icon:"group",label:"Regrouper la sélection",fn:groupSel})}
@@ -1708,7 +1724,7 @@ function bgMenu(pt,withMap){var it=[];if(!selIds().length&&!selLink)it.push({ico
   "-",
   {icon:"✕",label:"Supprimer la carte…",danger:true,fn:delMapAct});return it}
 var lastCtxT=0;
-function startSelMode(){selMode=true;moveMode=false;$("cv").classList.remove("movemode");$("cv").classList.add("selmode");$("selhint").classList.add("on");closeCtx()}
+function startSelMode(kind){selKind=kind==="links"?"links":"nodes";$("selhint").querySelector("span").textContent=(selKind==="links"?"Sélection de flèches : ":"")+"Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre";selMode=true;moveMode=false;$("cv").classList.remove("movemode");$("cv").classList.add("selmode");$("selhint").classList.add("on");closeCtx()}
 function endSelMode(){selMode=false;if(sg){clearTimeout(sg.t);sg=null}$("cv").classList.remove("selmode");$("selhint").classList.remove("on");drawSel()}
 function startMove(){if(!selIds().length)return;moveMode=true;$("cv").classList.add("movemode");toast("Faites glisser n’importe où pour déplacer les bulles sélectionnées.")}
 function selActionMenu(){var ids=selIds(),any=ids.some(function(i){var n=getN(i);return n&&n.grp});
@@ -1723,12 +1739,12 @@ function drawSel(){var r=$("selrect"),p=$("selpath"),sr=$("stage").getBoundingCl
  else{r.setAttribute("width",0);r.setAttribute("height",0);p.setAttribute("d","M"+sg.pts.map(function(q){return(q[0]-sr.left)+","+(q[1]-sr.top)}).join(" L")+" Z")}}
 function sgFinish(e){var s2=sg;sg=null;clearTimeout(s2.t);drawSel();dragged=true;var ids=[],m=cur();
  if(s2.mode==="rect"){var a=toWorld({clientX:s2.x0,clientY:s2.y0}),b=toWorld({clientX:e.clientX,clientY:e.clientY}),x1=Math.min(a[0],b[0]),x2=Math.max(a[0],b[0]),y1=Math.min(a[1],b[1]),y2=Math.max(a[1],b[1]);
-  m.nodes.forEach(function(n){if(!CI.hid[n.id]&&n.x<x2&&n.x+n.w>x1&&n.y<y2&&n.y+n.h>y1)ids.push(n.id)})}
+  if(selKind==="links")ids=linksIn(function(px,py){return px>=x1&&px<=x2&&py>=y1&&py<=y2});else m.nodes.forEach(function(n){if(!CI.hid[n.id]&&n.x<x2&&n.x+n.w>x1&&n.y<y2&&n.y+n.h>y1)ids.push(n.id)})}
  else if(s2.mode==="free"&&s2.pts.length>=3){var poly=s2.pts.map(function(q){return toWorld({clientX:q[0],clientY:q[1]})});
-  m.nodes.forEach(function(n){if(!CI.hid[n.id]&&pip([n.x+n.w/2,n.y+n.h/2],poly))ids.push(n.id)})}
+  if(selKind==="links")ids=linksIn(function(px,py){return pip([px,py],poly)});else m.nodes.forEach(function(n){if(!CI.hid[n.id]&&pip([n.x+n.w/2,n.y+n.h/2],poly))ids.push(n.id)})}
  else return;
  endSelMode();
- if(!ids.length){toast("Aucune bulle dans la zone.");return}
+ if(selKind==="links"){if(!ids.length){toast("Aucune flèche dans la zone.");return}ms={};sel=null;lms={};if(ids.length>1)ids.forEach(function(i){lms[i]=1});selLink=ids[ids.length-1];selImg=null;selNote=null;draw();syncPanel();toast(ids.length+(ids.length>1?" flèches sélectionnées":" flèche sélectionnée")+" : clic droit pour les modifier ou les supprimer.");return}if(!ids.length){toast("Aucune bulle dans la zone.");return}
  ms={};if(ids.length>1)ids.forEach(function(i){ms[i]=1});sel=ids[ids.length-1];selLink=null;draw();syncPanel();
  toast(ids.length+(ids.length>1?" bulles sélectionnées":" bulle sélectionnée")+" : clic droit pour copier, couper"+(cur().mode==="notes"?".":" ou "+(ids.length>1?"regrouper":"créer un groupe")+"."))}
 window.addEventListener("pointerdown",function(e){if(!selMode||e.button===2)return;var t=e.target;if(!t.closest||!t.closest("#cv"))return;e.stopPropagation();e.preventDefault();
@@ -1739,6 +1755,8 @@ window.addEventListener("pointermove",function(e){if(!sg||e.pointerId!==sg.id)re
 window.addEventListener("pointerup",function(e){if(sg&&e.pointerId===sg.id)sgFinish(e)});
 window.addEventListener("pointercancel",function(e){if(sg&&e.pointerId===sg.id){clearTimeout(sg.t);sg=null;drawSel()}});
 $("selcancel").onclick=endSelMode;
+/* triple clic dans un éditeur de texte : tout le texte est sélectionné (et pas seulement la ligne) */
+document.addEventListener("mousedown",function(e){var t=e.target;if(e.detail===3&&t&&t.tagName==="TEXTAREA"){e.preventDefault();t.focus();t.select()}},true);
 /* symboles de souris dans l'aide */
 (function(){var L="M7 1C3.7 1 1 3.7 1 7v1.5h6z",R="M7 1c3.3 0 6 2.7 6 6v1.5H7z",M="M6 2.5h2v4.5H6z";
  Array.prototype.forEach.call(document.querySelectorAll("#help i.m"),function(e){var k=e.getAttribute("data-m");
@@ -1747,7 +1765,7 @@ function openCtxFor(t,cx,cy){if(linkFrom)endLink();var onImgL=false;
  var nd=t.closest&&t.closest(".node"),lk=t.closest&&t.closest(".lk"),gt=t.closest&&t.closest(".grpt"),gp=(t.closest&&t.closest(".grp"))||gt,items;
  if(!lk&&!nd&&selLink&&t.closest&&t.closest(".lkh"))lk={getAttribute:function(){return selLink}};
  if(nd){var id=nd.getAttribute("data-id"),onImg=!!(t.classList&&t.classList.contains("nimg"))&&selImg===id&&+t.getAttribute("data-i")===selImgI;if(sel!==id||selLink||(selImg&&!onImg)){sel=id;selLink=null;if(!onImg)selImg=null;draw();syncPanel()}var n=getN(id);if(!n)return;var onNote=!!(t.closest&&t.closest(".nbtn"))&&selNote===id&&!!n.note;if(!onNote&&selNote){selNote=null;draw()}onImgL=onImg;items=onNote?noteMenu(n):onImg?imgMenu(n,selImgI):nodeMenu(n)}
- else if(lk){var lid=lk.getAttribute("data-id"),l=(cur().links||[]).filter(function(x){return x.id===lid})[0];if(!l)return;if(selLink!==lid||sel){selLink=lid;sel=null;draw();syncPanel()}items=linkMenu(l)}
+ else if(lk){var lid=lk.getAttribute("data-id"),l=(cur().links||[]).filter(function(x){return x.id===lid})[0];if(!l)return;var inMulti=!!lms[lid]&&Object.keys(lms).length>1;if(!inMulti){if(selLink!==lid||sel||Object.keys(lms).length>1){selLink=lid;sel=null;lms={};draw();syncPanel()}}else if(selLink!==lid||sel){selLink=lid;sel=null;draw();syncPanel()}items=inMulti?linksMenu(Object.keys(lms)):linkMenu(l)}
  else if(gp)items=grpMenu(gp.getAttribute("data-g"),toWorld({clientX:cx,clientY:cy}),!!gt);
  else items=bgMenu(toWorld({clientX:cx,clientY:cy}),!selIds().length&&!selLink);
  if(cur().locked)items=(nd&&onImgL)?imgMenu(getN(nd.getAttribute("data-id")),selImgI,true):lockedMenu(nd&&getN(nd.getAttribute("data-id")));lastCtxT=Date.now();showCtx(cx,cy,items)}
@@ -1814,7 +1832,7 @@ window.addEventListener("pointermove",function(e){
  var grp=drag.mv.map(getN).filter(Boolean);
   drag.rx+=ddx/tr.k;drag.ry+=ddy/tr.k;
   var sn=[0,0],mset0={};grp.forEach(function(g){mset0[g.id]=1});
-  if(SNAP&&!e.altKey)sn=snapDelta(grp,mset0,drag);else clearGuides();
+  if(snapOn()&&!e.altKey)sn=snapDelta(grp,mset0,drag);else clearGuides();
   grp.forEach(function(g){var o=drag.orig[g.id];if(o){g.x=o[0]+drag.rx+sn[0];g.y=o[1]+drag.ry+sn[1]}});
  /* les autres bulles ne bougent pas pendant le glisser ; au lâcher, ce qui est déplacé se décale vers la place libre la plus proche.
     Une bulle libre au-dessus d'un cadre de groupe va rejoindre ce groupe au lâcher. */
@@ -1866,7 +1884,7 @@ document.addEventListener("keydown",function(e){
   if(kc==="x"&&selIds().length){e.preventDefault();cutAct();return}}
  if(e.key==="Tab"&&sel&&!inField){e.preventDefault();addLinked()}
  else if(e.key==="Enter"&&sel&&!inField&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!(ae&&ae.tagName==="BUTTON")){e.preventDefault();addSibling()}
- else if((e.key==="Delete")&&!inField){if(selLink)removeLink(selLink);else if(selNote&&getN(selNote)){if(!LK()){delete getN(selNote).note;selNote=null;save();draw();syncPanel()}}else if(selImg&&getN(selImg))removeImgAt(getN(selImg),selImgI);else rm()}
+ else if((e.key==="Delete")&&!inField){if(selLink){if(Object.keys(lms).length>1)removeLinks(Object.keys(lms));else removeLink(selLink)}else if(selNote&&getN(selNote)){if(!LK()){delete getN(selNote).note;selNote=null;save();draw();syncPanel()}}else if(selImg&&getN(selImg))removeImgAt(getN(selImg),selImgI);else rm()}
 });
 
 
@@ -1896,7 +1914,7 @@ function hmRun(f){var menu=$("hmMenu");if(PIN){f();return}
 function unpin(){PIN=false;$("hmMenu").classList.remove("pin","fr")}
 $("hmMenu").addEventListener("mouseleave",function(){if(PIN)unpin()});
 document.addEventListener("pointerdown",function(e){if(PIN&&!(e.target.closest&&e.target.closest("#hmMenu")))unpin()},true);
-function showHome(anim){var menu=$("hmMenu");if(PIN){PIN=false;menu.classList.remove("pin")}
+function showHome(anim){var wasHome=HOME;if(!wasHome){FOPEN={};saveF()}var menu=$("hmMenu");if(PIN){PIN=false;menu.classList.remove("pin")}
  HOME=true;$("stage").classList.add("hm");$("home").classList.add("on");syncUrl();renderHome();menu.scrollTop=0;
  menu.classList.toggle("fr",!!anim);if(anim)setTimeout(function(){menu.classList.remove("fr")},60)}
 function hideHome(){HOME=false;$("stage").classList.remove("hm");$("home").classList.remove("on")}
