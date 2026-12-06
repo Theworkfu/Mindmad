@@ -96,7 +96,7 @@ button:disabled{opacity:.4;cursor:default}
 
 .lkh{fill:var(--panel);stroke:var(--link);cursor:grab}
 .lkh.m{fill:var(--link)}
-.node.dim{opacity:.22}.lk.dim{opacity:.18}.node.held{opacity:.55}/* bulle(s) tenue(s) pendant le glisser : un peu transparentes pour voir la bulle en dessous */
+.node.held{opacity:.55}/* bulle(s) tenue(s) pendant le glisser : un peu transparentes pour voir la bulle en dessous */
 .node.dropt{filter:drop-shadow(0 0 9px var(--accent))}
 .node.dropt rect.box{stroke:var(--accent);stroke-width:5;fill:color-mix(in srgb,var(--accent) 20%,var(--node))}
 #trashbox{position:fixed;inset:0;z-index:40;background:rgba(8,12,16,.55);display:none;align-items:center;justify-content:center;padding:24px}
@@ -220,7 +220,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v154</div>
+    <div id="ver" title="Numéro de version de la page">v156</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -524,7 +524,7 @@ function draw(){modeBtn();
    lh.addEventListener("click",function(e){e.stopPropagation()});lh.addEventListener("dblclick",function(e){e.stopPropagation()})}
  });
  var sg=ng.querySelector(".node.sel,.node.isel");if(sg)ng.appendChild(sg);
- drawLinks();applyDim();updHist();updTrash();applyT();
+ drawLinks();updHist();updTrash();applyT();
 }
 var selLink=null,lms={},linkFrom=null,selNote=null;
 /* sélection de plusieurs flèches : lms (comme ms pour les bulles), selLink reste la dernière */
@@ -642,11 +642,6 @@ function shaft(G,l){var P=G.pts.map(function(p){return p.slice()}),n=P.length,p1
    qui l'alimentent (jusqu'aux bulles de départ) ; sur les flèches qui en partent, un seul cran.
    Les simples traits sont ignorés ; une double flèche est parcourue dans un sens puis dans l'autre. */
 var zapItems=[],zapRAF=0,zapLast=0,zapRM=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
-/* bulles et flèches étrangères à l'animation : estompées (pas pendant un déplacement, ni s'il n'y a aucune flèche animée) */
-function applyDim(){var kN={},kL={},dim=false,i,els;
- if(!(drag&&drag.on)){var P=zapPlan();if(P.length){dim=true;P.forEach(function(r){kL[r.l.id]=1;kN[r.l.from]=1;kN[r.l.to]=1});selIds().forEach(function(x){kN[x]=1})}}
- els=document.querySelectorAll("#nodes .node");for(i=0;i<els.length;i++)els[i].classList.toggle("dim",dim&&!kN[els[i].getAttribute("data-id")]);
- els=document.querySelectorAll("#links .lk");for(i=0;i<els.length;i++)els[i].classList.toggle("dim",dim&&!kL[els[i].getAttribute("data-id")])}
 function zapPlan(){var m=cur(),SS=selIds().map(function(i){return getNIn(m,i)}).filter(Boolean);if(!SS.length)return[];var L=m.links||[],res={},A=[];
  function mark(l,fw){var r=res[l.id]||(res[l.id]={l:l,f:0,b:0});if(fw)r.f=1;else r.b=1}
  /* un « arc » = une flèche dans un sens ; une double flèche donne deux arcs */
@@ -1713,7 +1708,7 @@ function linkMenu(l){var it=[],a=l.a===undefined?1:l.a;
 /* menu du fond ; withMap : entrées qui concernent la carte entière (recentrer, exporter, supprimer), seulement pour un clic droit dans le vide quand rien n'est sélectionné */
 function bgMenu(pt,withMap){var it=[];if(!selIds().length&&!selLink)it.push({icon:"bulle",label:"Nouvelle bulle ici",fn:function(){addBubble(pt)}});
  if(CLIP&&CLIP.nodes.length)it.push({icon:"📥",label:CLIP.nodes.length>1?"Coller les bulles ici":"Coller la bulle ici",fn:function(){pasteClip(pt)}});
- if(!selIds().length&&!selLink){it.push({icon:"sel",label:"Sélectionner plusieurs bulles",fn:function(){startSelMode()}});it.push({icon:"sel",label:"Sélectionner plusieurs flèches",fn:function(){startSelMode("links")}})}
+ if(!selIds().length&&!selLink)it.push({icon:"sel",label:"Sélectionner plusieurs bulles",fn:function(){startSelMode()}});
  if(!selIds().length&&!selLink){it.push({icon:"🖼",label:cur().bg?"Changer le fond d’écran…":"Mettre un fond d’écran…",fn:pickBg});if(cur().bg)it.push({icon:"✕",label:"Retirer le fond d’écran",fn:clearBg})}
  var NT=cur().mode==="notes";
  if(selIds().length>1){it.push({icon:"⧉",label:"Copier la sélection",fn:copyAct},{icon:"✂",label:"Couper la sélection",fn:cutAct});if(!NT)it.push({icon:"group",label:"Regrouper la sélection",fn:groupSel})}
