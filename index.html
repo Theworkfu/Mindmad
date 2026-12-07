@@ -225,7 +225,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v170</div>
+    <div id="ver" title="Numéro de version de la page">v171</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -607,7 +607,7 @@ function linkDir(l,a,b){if(cur().mode==="notes"){if(b.x>=a.x+a.w)return[1,0];var
 function linkGeom(l,a,b){var f=linkDir(l,a,b),n2=[-f[0],-f[1]],Ob=[],OfN=[],OfW=[],G,x0=Math.min(a.x,b.x)-150,x1=Math.max(a.x+a.w,b.x+b.w)+150,y0=Math.min(a.y,b.y)-150,y1=Math.max(a.y+a.h,b.y+b.h)+150;
  /* obstacles : les autres bulles (Ob), et les cadres des groupes que la flèche ne relie pas (Of) — le cadre d'un groupe auquel appartient l'une des deux bulles reste franchissable */
  var NT=cur().mode==="notes";
- cur().nodes.forEach(function(n){if(n===a||n===b||CI.hid[n.id])return;if(NT&&drag&&drag.on&&drag.mvset&&drag.mvset[n.id])return;if(n.grp&&n.grp!==a.grp&&n.grp!==b.grp)return;var r=padRect(n);if(r.x2<x0||r.x>x1||r.y2<y0||r.y>y1)return;Ob.push(r)});
+ cur().nodes.forEach(function(n){if(n===a||n===b||CI.hid[n.id])return;if(FOC&&!FOC.set[n.id])return;if(NT&&drag&&drag.on&&drag.mvset&&drag.mvset[n.id])return;if(n.grp&&n.grp!==a.grp&&n.grp!==b.grp)return;var r=padRect(n);if(r.x2<x0||r.x>x1||r.y2<y0||r.y>y1)return;Ob.push(r)});
  if(NT&&(l.a===undefined||l.a===1)&&b.x>=a.x+a.w)Ob=[];
  grpRects().forEach(function(q){if(q.g===a.grp||q.g===b.grp)return;[[LPAD,OfN],[GPAD,OfW]].forEach(function(o){var d=o[0],r={x:q.x-d,y:q.y-d,x2:q.x+q.w+d,y2:q.y+q.h+d};if(r.x2<x0||r.x>x1||r.y2<y0||r.y>y1)return;o[1].push(r)})});
  /* les côtés mémorisés (départ sur a, arrivée sur le côté opposé de b) sont le choix par défaut ; on essaie les autres côtés des deux bulles seulement si ce tracé touche une AUTRE bulle ou un cadre
@@ -657,7 +657,8 @@ function focusApply(t){var F=FOC;if(!F)return;var same=focusView()||!F.lv;
  Object.keys(F.nodes).forEach(function(i){var n=F.nodes[i],a=F.from[i],b=F.to[i];n.x=a[0]+(b[0]-a[0])*t;n.y=a[1]+(b[1]-a[1])*t});
  if(same){tr.k=F.v0.k+(F.v1.k-F.v0.k)*t;tr.x=F.v0.x+(F.v1.x-F.v0.x)*t;tr.y=F.v0.y+(F.v1.y-F.v0.y)*t;F.lv={k:tr.k,x:tr.x,y:tr.y}}else F.lv=null;
  applyT();document.body.style.setProperty("--dimo",String(1-.82*t));
- F.drawing=true;try{draw()}finally{if(FOC)FOC.drawing=false}}
+ F.drawing=true;try{draw()}finally{if(FOC)FOC.drawing=false}
+ Array.prototype.forEach.call(document.querySelectorAll(".node.dim"),function(e){e.parentNode.insertBefore(e,e.parentNode.firstChild)})}
 function focusRun(t0,t1,done){var F=FOC;if(!F)return;if(F.raf)cancelAnimationFrame(F.raf);
  var dur=zapRM?1:Math.max(1,Math.round(380*Math.abs(t1-t0))),st=performance.now();
  function step(now){if(FOC!==F)return;var q=Math.min(1,(now-st)/dur),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2,t=t0+(t1-t0)*e;F.t=t;focusApply(t);if(q<1)F.raf=requestAnimationFrame(step);else{F.raf=0;if(done)done()}}
@@ -675,15 +676,33 @@ function focusStart(){var m=cur(),S=sel&&getN(sel);if(FOC||!S||m.mode==="notes")
  if(ids.length<2){toast("Aucune flèche à rapprocher pour cette bulle.");return}
  var cvv=$("cv"),W=cvv.clientWidth,H=cvv.clientHeight,P={},gap=22;
  ids.forEach(function(i){var n=getN(i);n.w=n.w||0;P[i]={n:n,w:n.w,h:n.h,cx:n.x+n.w/2,cy:n.y+n.h/2}});
- var A=P[S.id],maxd=0;ids.forEach(function(i){if(i!==S.id)maxd=Math.max(maxd,Math.hypot(P[i].cx-A.cx,P[i].cy-A.cy))});
- var R=.42*Math.min(W,H)/Math.max(tr.k,.7),f=maxd>0?Math.min(.55,R/maxd):1;
- ids.forEach(function(i){if(i===S.id)return;var p=P[i];p.cx=A.cx+(p.cx-A.cx)*f;p.cy=A.cy+(p.cy-A.cy)*f;p.sx=Math.sign(p.cx-A.cx)||1;p.sy=Math.sign(p.cy-A.cy)||1});
+ var A=P[S.id];
+ /* rangement en colonnes, de gauche à droite dans le sens des flèches (comme le mode Notes) : sources → bulle sélectionnée → suite ;
+    colonnes assez espacées pour lire le texte des flèches, bulles empilées sans se toucher, ordre choisi pour limiter les croisements */
+ var gapV=30,links=[],seenL={};
+ plan.forEach(function(r){var l=r.l;if(seenL[l.id]||l.from===l.to||!P[l.from]||!P[l.to])return;seenL[l.id]=1;links.push(l)});
+ var layer={};ids.forEach(function(i){layer[i]=0});
+ for(var rr=0;rr<ids.length;rr++){var chg=false;links.forEach(function(l){var v=layer[l.from]+1;if(v<ids.length&&layer[l.to]<v){layer[l.to]=v;chg=true}});if(!chg)break}
+ var hasIn={};links.forEach(function(l){hasIn[l.to]=1});
+ ids.forEach(function(i){if(hasIn[i])return;var mn=1e9;links.forEach(function(l){if(l.from===i)mn=Math.min(mn,layer[l.to])});if(mn<1e9&&mn-1>layer[i])layer[i]=mn-1});
+ var LV=[];ids.forEach(function(i){if(LV.indexOf(layer[i])<0)LV.push(layer[i])});LV.sort(function(x,y){return x-y});
+ var colOf={},cols=LV.map(function(){return[]});
+ ids.slice().sort(function(x,y){return P[x].cy-P[y].cy}).forEach(function(i){var c=LV.indexOf(layer[i]);colOf[i]=c;cols[c].push(i)});
+ function lblW(l){var t=String(l.label||"").replace(/~~|\*\*|__/g,"");if(!t.trim())return 0;var w=0;t.split("\n").forEach(function(q){w=Math.max(w,textW(q)*11/14)});return w}
+ var colW=cols.map(function(col){return Math.max.apply(null,col.map(function(i){return P[i].w}))}),gapH=cols.map(function(){return 90});
+ links.forEach(function(l){var c1=colOf[l.from],c2=colOf[l.to],lo=Math.min(c1,c2);if(Math.abs(c1-c2)===1)gapH[lo]=Math.max(gapH[lo],lblW(l)+70)});
+ var colX=[0];for(var c0=1;c0<cols.length;c0++)colX[c0]=colX[c0-1]+colW[c0-1]+gapH[c0-1];
+ var cyv={};cols.forEach(function(col){var y=0;col.forEach(function(i){cyv[i]=y+P[i].h/2;y+=P[i].h+gapV});var tot=y-gapV;col.forEach(function(i){cyv[i]-=tot/2})});
+ var nb={};ids.forEach(function(i){nb[i]=[]});links.forEach(function(l){nb[l.from].push(l.to);nb[l.to].push(l.from)});
+ function relax(c,fwd){var col=cols[c],des={};
+  col.forEach(function(i){var ns=nb[i].filter(function(j){return fwd?colOf[j]<c:colOf[j]>c});des[i]=ns.length?ns.reduce(function(q,j){return q+cyv[j]},0)/ns.length:cyv[i]});
+  col.sort(function(x,y){return des[x]-des[y]});
+  var bot=-1e9,pl={},sh=0;col.forEach(function(i){var h=P[i].h,y=Math.max(des[i],bot+gapV+h/2);pl[i]=y;bot=y+h/2;sh+=des[i]-y});
+  sh/=col.length;col.forEach(function(i){cyv[i]=pl[i]+sh})}
+ for(var sw=0;sw<4;sw++){for(var cf=1;cf<cols.length;cf++)relax(cf,true);for(var cb=cols.length-2;cb>=0;cb--)relax(cb,false)}
+ var shx=A.cx-A.w/2-colX[colOf[S.id]],shy=A.cy-cyv[S.id];
+ ids.forEach(function(i){var p=P[i];p.cx=colX[colOf[i]]+shx+p.w/2;p.cy=cyv[i]+shy});
  var arr=ids.map(function(i){return P[i]});
- for(var it=0;it<200;it++){var mv=false;
-  for(var a=0;a<arr.length;a++)for(var b=a+1;b<arr.length;b++){var u=arr[a],v=arr[b],dx=v.cx-u.cx,dy=v.cy-u.cy,px=(u.w+v.w)/2+gap-Math.abs(dx),py=(u.h+v.h)/2+gap-Math.abs(dy);
-   if(px<=0||py<=0)continue;mv=true;var wu=u===A?0:v===A?1:.5,wv=v===A?0:u===A?1:.5;
-   if(px<py){var s1=dx===0?(v.sx||1):Math.sign(dx);u.cx-=s1*px*wu;v.cx+=s1*px*wv}else{var s2=dy===0?(v.sy||1):Math.sign(dy);u.cy-=s2*py*wu;v.cy+=s2*py*wv}}
-  if(!mv)break}
  var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;arr.forEach(function(p){x0=Math.min(x0,p.cx-p.w/2);x1=Math.max(x1,p.cx+p.w/2);y0=Math.min(y0,p.cy-p.h/2);y1=Math.max(y1,p.cy+p.h/2)});
  var kf=Math.min(W/(x1-x0+80),(H-70)/(y1-y0+80)),k2=Math.max(.15,Math.min(kf,Math.max(tr.k,1)));
  FOC={id:S.id,set:set,lk:lk,nodes:{},from:{},to:{},t:0,drawing:false,lv:null,raf:0,closing:false,
