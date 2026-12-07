@@ -41,7 +41,7 @@ body.fs #tBar,body.fs #fabC,body.fs #cloudBadge,body.fs #ver,body.fs #fabs,body.
 .node rect.box{fill:var(--node);stroke-width:2}
 .node text{fill:var(--ink);font-size:14px;pointer-events:none}
 .node.sel rect.box{stroke-width:5;fill:color-mix(in srgb,var(--sc,var(--accent)) 16%,var(--node));filter:drop-shadow(0 0 7px var(--sc,var(--accent))) drop-shadow(0 0 2px var(--sc,var(--accent)))}
-.node{cursor:grab;user-select:none;-webkit-user-select:none}
+.node{cursor:grab;user-select:none;-webkit-user-select:none}.node.dim,.lk.dim,body.foc #grps{opacity:var(--dimo,1)}
 .edge{fill:none;stroke:var(--edge);stroke-width:2}
 .tog circle{fill:var(--panel);stroke:var(--edge)}
 .tog text{font-size:11px;fill:var(--muted);text-anchor:middle}
@@ -225,14 +225,14 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v169</div>
+    <div id="ver" title="Numéro de version de la page">v170</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
     <div id="home" role="dialog" aria-label="Accueil"><div id="hmLogo"><span id="hmSvg"></span><div class="hm-name">Mindmad</div></div></div><div id="hmMenu" role="menu"></div>
     <div id="toast" role="status"></div>
     <div id="drop">Déposez l’image sur la bulle en surbrillance</div>
-    <div id="help"><div><i class="m" data-m="L2"></i> sur le fond : nouvelle bulle</div><div><i class="m" data-m="L2"></i> sur une bulle : modifier le texte</div><div><i class="m" data-m="R"></i> (ou ☝ appui long sur mobile) : menu de la bulle, de la flèche ou du fond</div><div><i class="m" data-m="LD"></i> sur une bulle : la déplacer (les flèches s’ajustent) · ⇧ + <i class="m" data-m="L"></i> : sélectionner plusieurs bulles, ou plusieurs flèches (⇧ + clic sur chacune, puis clic droit pour les modifier ou les supprimer)</div><div><i class="m" data-m="LD"></i> depuis la pastille ➜ d’une bulle sélectionnée : vers une autre bulle pour les relier, ou vers le vide pour créer une bulle</div><div>⇥ Tab : bulle reliée à la bulle sélectionnée</div><div>↵ Entrée : bulle sœur (mêmes bulles parentes que la bulle sélectionnée)</div><div>Groupe : double-clic sur le cadre pour lui donner un titre · Image : clic sur la bulle puis sur l’image pour la sélectionner seule, clic droit → Copier, Télécharger, Ouvrir dans un nouvel onglet (ou bouton du milieu), Retirer l’image (le clic droit marche aussi sur l’image agrandie) · clic droit sur une bulle → Ajouter des images… · mode Notes : glisser une bulle verticalement entre ses sœurs (dans le vide, pas sur une bulle) change son rang</div><div>Menu du fond → Sélectionner plusieurs bulles : rectangle (glisser) ou forme libre (maintenir puis glisser), puis clic droit : copier, couper ou regrouper (glisser une bulle sélectionnée les déplace toutes)</div><div><i class="m" data-m="M"></i> sur une carte du menu ☰ : l’ouvrir dans un nouvel onglet</div><div>Ctrl+C / Ctrl+X / Ctrl+V : copier / couper / coller les bulles sélectionnées (aussi dans le menu clic droit)</div><div><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> : verrouiller la carte (plus aucune modification, lecture seule) · <svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h5v-8a3 3 0 0 1 6 0v8h5v-8a8 8 0 0 0-16 0z"/><path d="M4 16h5M15 16h5"/></svg> : magnétisme, les bulles s’alignent sur les autres pendant le déplacement (Alt : l’ignorer) · <svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> : plein écran (Android, tablette, ordinateur) · le verrou et le magnétisme suivent la carte d’un appareil à l’autre</div><div>Triple clic dans le texte d’une bulle : tout le texte est sélectionné</div><div><i class="m" data-m="LD"></i> sur l’extrémité d’une flèche sélectionnée : la tirer sur une autre bulle pour la rattacher</div><div><i class="m" data-m="R"></i> sur le titre ou sur une carte du menu de gauche : renommer la carte · <i class="m" data-m="L2"></i> sur un libellé : l’éditer</div><div><i class="m" data-m="M"></i> sur une bulle : replier/déplier · Ctrl+V : coller une image</div><div>Bouton hiérarchie (en bas à droite) : tout replier / déplier d’un niveau / tout déplier</div><div>✌ deux doigts : zoomer (mobile)</div></div>
+    <div id="help"><div><i class="m" data-m="L2"></i> sur le fond : nouvelle bulle</div><div><i class="m" data-m="L2"></i> sur une bulle : modifier le texte</div><div><i class="m" data-m="R"></i> (ou ☝ appui long sur mobile) : menu de la bulle, de la flèche ou du fond</div><div><i class="m" data-m="LD"></i> sur une bulle : la déplacer (les flèches s’ajustent) · ⇧ + <i class="m" data-m="L"></i> : sélectionner plusieurs bulles, ou plusieurs flèches (⇧ + clic sur chacune, puis clic droit pour les modifier ou les supprimer)</div><div><i class="m" data-m="LD"></i> depuis la pastille ➜ d’une bulle sélectionnée : vers une autre bulle pour les relier, ou vers le vide pour créer une bulle</div><div>⇥ Tab : bulle reliée à la bulle sélectionnée</div><div>↵ Entrée : bulle sœur (mêmes bulles parentes que la bulle sélectionnée)</div><div>Groupe : double-clic sur le cadre pour lui donner un titre · Image : clic sur la bulle puis sur l’image pour la sélectionner seule, clic droit → Copier, Télécharger, Ouvrir dans un nouvel onglet (ou bouton du milieu), Retirer l’image (le clic droit marche aussi sur l’image agrandie) · clic droit sur une bulle → Ajouter des images… · mode Notes : glisser une bulle verticalement entre ses sœurs (dans le vide, pas sur une bulle) change son rang</div><div>Menu du fond → Sélectionner plusieurs bulles : rectangle (glisser) ou forme libre (maintenir puis glisser), puis clic droit : copier, couper ou regrouper (glisser une bulle sélectionnée les déplace toutes)</div><div><i class="m" data-m="M"></i> sur une carte du menu ☰ : l’ouvrir dans un nouvel onglet</div><div>Ctrl+C / Ctrl+X / Ctrl+V : copier / couper / coller les bulles sélectionnées (aussi dans le menu clic droit)</div><div><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> : verrouiller la carte (plus aucune modification, lecture seule) · <svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h5v-8a3 3 0 0 1 6 0v8h5v-8a8 8 0 0 0-16 0z"/><path d="M4 16h5M15 16h5"/></svg> : magnétisme, les bulles s’alignent sur les autres pendant le déplacement (Alt : l’ignorer) · <svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> : plein écran (Android, tablette, ordinateur) · le verrou et le magnétisme suivent la carte d’un appareil à l’autre</div><div>Triple clic dans le texte d’une bulle : tout le texte est sélectionné</div><div>Mode Schéma : reclic lent sur une bulle déjà sélectionnée = les bulles de son chemin d’animation se rapprochent d’elle, le reste est estompé (rien n’est déplacé pour de bon) · reclic lent, Échap ou toucher le fond pour revenir</div><div><i class="m" data-m="LD"></i> sur l’extrémité d’une flèche sélectionnée : la tirer sur une autre bulle pour la rattacher</div><div><i class="m" data-m="R"></i> sur le titre ou sur une carte du menu de gauche : renommer la carte · <i class="m" data-m="L2"></i> sur un libellé : l’éditer</div><div><i class="m" data-m="M"></i> sur une bulle : replier/déplier · Ctrl+V : coller une image</div><div>Bouton hiérarchie (en bas à droite) : tout replier / déplier d’un niveau / tout déplier</div><div>✌ deux doigts : zoomer (mobile)</div></div>
     <div id="fabs"><button class="fab" id="fabT" title="Replier / déplier les bulles" aria-label="Replier ou déplier"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 6h9M8 12h9M12 18h8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="fab" id="fabH" title="Aide et raccourcis" aria-label="Aide">?</button></div>
   </div>
   <aside id="side">
@@ -479,7 +479,7 @@ function imgUrl(v){return v?((imgCache&&imgCache[v])||v):""}
 
 /* ---------- rendu ---------- */
 function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
-function draw(){modeBtn();
+function draw(){if(FOC&&!FOC.drawing)focusRestore();modeBtn();
  hideTip();var m=cur();m.nodes.forEach(measure);CI=colInfo(m);applyBg(m);updLock();updSnap();
  Object.keys(ms).forEach(function(k){if(!getNIn(m,k)||CI.hid[k])delete ms[k]});if(!sel||!ms[sel]||Object.keys(ms).length<2)ms={};
  if(sel&&CI.hid[sel])sel=null;if(selLink){var sl=(m.links||[]).filter(function(l){return l.id===selLink})[0];if(!sl||CI.hid[sl.from]||CI.hid[sl.to])selLink=null}
@@ -490,9 +490,14 @@ function draw(){modeBtn();
  m.nodes.forEach(function(n){if(CI.hid[n.id])return;
   var color=COLORS[(n.c||0)%COLORS.length];
   var isS=(n.id===sel||!!ms[n.id])&&selImg!==n.id,multi=Object.keys(ms).length>1;
-  var g=el("g",{"data-id":n.id,"class":"node"+(isS?" sel":"")+(selImg===n.id?" isel":"")+(color==="#ffffff"?" cw":"")+(color==="#1c1c1c"?" ck":"")+(drag&&drag.on&&drag.mv&&drag.mv.indexOf(n.id)>=0?" held":""),transform:"translate("+n.x+","+n.y+")"},ng);if(isS||selImg===n.id)g.style.setProperty("--sc",color);
+  var g=el("g",{"data-id":n.id,"class":"node"+(isS?" sel":"")+(selImg===n.id?" isel":"")+(color==="#ffffff"?" cw":"")+(color==="#1c1c1c"?" ck":"")+(drag&&drag.on&&drag.mv&&drag.mv.indexOf(n.id)>=0?" held":"")+(FOC&&!FOC.set[n.id]?" dim":""),transform:"translate("+n.x+","+n.y+")"},ng);if(isS||selImg===n.id)g.style.setProperty("--sc",color);
   g.addEventListener("pointerdown",function(e){if(e.button===1){e.preventDefault();midDown={id:n.id};return}startDrag(e,n)});
-  g.addEventListener("click",function(e){e.stopPropagation();if(dragged)return;if(linkFrom){var from=linkFrom;endLink();if(from!==n.id)addLink(from,n.id,toWorld(e));return}selLink=null;selImg=null;selNote=null;if(e.shiftKey){toggleSel(n.id);return}ms={};var t=Date.now(),second=lastNode.id===n.id&&t-lastNode.t<500;lastNode=second?{id:null,t:0}:{id:n.id,t:t};sel=n.id;draw();syncPanel();if(second)openEd(n.id)});
+  g.addEventListener("click",function(e){e.stopPropagation();if(dragged)return;if(linkFrom){var from=linkFrom;endLink();if(from!==n.id)addLink(from,n.id,toWorld(e));return}
+  /* chemin rapproché : un reclic lent sur la bulle sélectionnée revient à la normale (un double-clic ouvre l'éditeur) */
+  if(FOC&&FOC.id===n.id&&!e.shiftKey){var tF=Date.now(),sF=lastNode.id===n.id&&tF-lastNode.t<500;clearTimeout(FOCT);if(sF){lastNode={id:null,t:0};focusEnd(false);sel=n.id;draw();syncPanel();openEd(n.id);return}lastNode={id:n.id,t:tF};FOCT=setTimeout(function(){FOCT=0;if(FOC&&FOC.id===n.id)focusEnd(true)},380);return}
+  var wasSel=sel===n.id&&!selLink&&!selImg&&!selNote&&Object.keys(ms).length<2;
+  selLink=null;selImg=null;selNote=null;if(e.shiftKey){toggleSel(n.id);return}ms={};var t=Date.now(),second=lastNode.id===n.id&&t-lastNode.t<500;lastNode=second?{id:null,t:0}:{id:n.id,t:t};sel=n.id;draw();syncPanel();
+  if(second){clearTimeout(FOCT);openEd(n.id)}else if(wasSel&&cur().mode!=="notes"){var idF=n.id;clearTimeout(FOCT);FOCT=setTimeout(function(){FOCT=0;if(!FOC&&sel===idF&&!drag&&!modalOpen())focusStart()},380)}});
   g.addEventListener("dblclick",function(e){e.stopPropagation();selImg=null;selNote=null;ms={};sel=n.id;draw();syncPanel();openEd(n.id)});
   el("rect",{"class":"box",width:n.w,height:n.h,rx:10,stroke:color},g);
   var tax=n.al==="l"?8:n.al==="r"?n.w-8:n.w/2,t=el("text",{x:tax,y:20,"text-anchor":n.al==="l"?"start":n.al==="r"?"end":"middle"},g);
@@ -642,6 +647,57 @@ function shaft(G,l){var P=G.pts.map(function(p){return p.slice()}),n=P.length,p1
  if(d1)P[0]=[p1[0]+f.u[0]*H1,p1[1]+f.u[1]*H1];if(d2)P[n-1]=[p2[0]-e.u[0]*H2,p2[1]-e.u[1]*H2];
  var rp=roundPath(P,14);
  return{h1:H1,h2:H2,g:{pts:rp.pts,p1:P[0],p2:P[n-1],mid:G.mid},d:rp.d,d1:d1,d2:d2}}
+/* ---------- rapprochement temporaire du chemin d'animation (mode Schéma) ----------
+   Reclic (lent) sur la bulle sélectionnée : les bulles du chemin d'animation glissent vers elle, le reste est estompé, la vue s'ajuste.
+   Rien n'est enregistré : les vraies positions restent dans la carte (toJSON les renvoie telles quelles), et tout redessin ou action les rétablit. */
+var FOC=null,FOCT=0;
+function focusInstall(n){var ox=n.x,oy=n.y;Object.defineProperty(n,"toJSON",{value:function(){var c={};for(var k in this)if(Object.prototype.hasOwnProperty.call(this,k))c[k]=this[k];c.x=ox;c.y=oy;return c},configurable:true,writable:true,enumerable:false})}
+function focusView(){return FOC&&FOC.lv&&Math.abs(tr.k-FOC.lv.k)<1e-6&&Math.abs(tr.x-FOC.lv.x)<.5&&Math.abs(tr.y-FOC.lv.y)<.5}
+function focusApply(t){var F=FOC;if(!F)return;var same=focusView()||!F.lv;
+ Object.keys(F.nodes).forEach(function(i){var n=F.nodes[i],a=F.from[i],b=F.to[i];n.x=a[0]+(b[0]-a[0])*t;n.y=a[1]+(b[1]-a[1])*t});
+ if(same){tr.k=F.v0.k+(F.v1.k-F.v0.k)*t;tr.x=F.v0.x+(F.v1.x-F.v0.x)*t;tr.y=F.v0.y+(F.v1.y-F.v0.y)*t;F.lv={k:tr.k,x:tr.x,y:tr.y}}else F.lv=null;
+ applyT();document.body.style.setProperty("--dimo",String(1-.82*t));
+ F.drawing=true;try{draw()}finally{if(FOC)FOC.drawing=false}}
+function focusRun(t0,t1,done){var F=FOC;if(!F)return;if(F.raf)cancelAnimationFrame(F.raf);
+ var dur=zapRM?1:Math.max(1,Math.round(380*Math.abs(t1-t0))),st=performance.now();
+ function step(now){if(FOC!==F)return;var q=Math.min(1,(now-st)/dur),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2,t=t0+(t1-t0)*e;F.t=t;focusApply(t);if(q<1)F.raf=requestAnimationFrame(step);else{F.raf=0;if(done)done()}}
+ F.raf=requestAnimationFrame(step)}
+/* rétablit tout de suite les vraies positions (sans redessiner) */
+function focusRestore(){var F=FOC;if(!F)return;if(F.raf)cancelAnimationFrame(F.raf);var vs=focusView();FOC=null;
+ Object.keys(F.nodes).forEach(function(i){var n=F.nodes[i];n.x=F.from[i][0];n.y=F.from[i][1];delete n.toJSON});
+ document.body.classList.remove("foc");document.body.style.removeProperty("--dimo");
+ if(vs){tr.k=F.v0.k;tr.x=F.v0.x;tr.y=F.v0.y;applyT()}}
+function focusEnd(anim){var F=FOC;if(!F)return;if(!anim||F.closing){focusRestore();draw();return}
+ F.closing=true;focusRun(F.t,0,function(){if(FOC===F){focusRestore();draw()}})}
+function focusStart(){var m=cur(),S=sel&&getN(sel);if(FOC||!S||m.mode==="notes")return;
+ var plan=zapPlan(),set={},lk={};set[S.id]=1;plan.forEach(function(r){set[r.l.from]=1;set[r.l.to]=1;lk[r.l.id]=1});
+ var ids=Object.keys(set).filter(function(i){return getN(i)&&!CI.hid[i]});
+ if(ids.length<2){toast("Aucune flèche à rapprocher pour cette bulle.");return}
+ var cvv=$("cv"),W=cvv.clientWidth,H=cvv.clientHeight,P={},gap=22;
+ ids.forEach(function(i){var n=getN(i);n.w=n.w||0;P[i]={n:n,w:n.w,h:n.h,cx:n.x+n.w/2,cy:n.y+n.h/2}});
+ var A=P[S.id],maxd=0;ids.forEach(function(i){if(i!==S.id)maxd=Math.max(maxd,Math.hypot(P[i].cx-A.cx,P[i].cy-A.cy))});
+ var R=.42*Math.min(W,H)/Math.max(tr.k,.7),f=maxd>0?Math.min(.55,R/maxd):1;
+ ids.forEach(function(i){if(i===S.id)return;var p=P[i];p.cx=A.cx+(p.cx-A.cx)*f;p.cy=A.cy+(p.cy-A.cy)*f;p.sx=Math.sign(p.cx-A.cx)||1;p.sy=Math.sign(p.cy-A.cy)||1});
+ var arr=ids.map(function(i){return P[i]});
+ for(var it=0;it<200;it++){var mv=false;
+  for(var a=0;a<arr.length;a++)for(var b=a+1;b<arr.length;b++){var u=arr[a],v=arr[b],dx=v.cx-u.cx,dy=v.cy-u.cy,px=(u.w+v.w)/2+gap-Math.abs(dx),py=(u.h+v.h)/2+gap-Math.abs(dy);
+   if(px<=0||py<=0)continue;mv=true;var wu=u===A?0:v===A?1:.5,wv=v===A?0:u===A?1:.5;
+   if(px<py){var s1=dx===0?(v.sx||1):Math.sign(dx);u.cx-=s1*px*wu;v.cx+=s1*px*wv}else{var s2=dy===0?(v.sy||1):Math.sign(dy);u.cy-=s2*py*wu;v.cy+=s2*py*wv}}
+  if(!mv)break}
+ var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;arr.forEach(function(p){x0=Math.min(x0,p.cx-p.w/2);x1=Math.max(x1,p.cx+p.w/2);y0=Math.min(y0,p.cy-p.h/2);y1=Math.max(y1,p.cy+p.h/2)});
+ var kf=Math.min(W/(x1-x0+80),(H-70)/(y1-y0+80)),k2=Math.max(.15,Math.min(kf,Math.max(tr.k,1)));
+ FOC={id:S.id,set:set,lk:lk,nodes:{},from:{},to:{},t:0,drawing:false,lv:null,raf:0,closing:false,
+  v0:{k:tr.k,x:tr.x,y:tr.y},v1:{k:k2,x:W/2-(x0+x1)/2*k2,y:(H+60)/2-(y0+y1)/2*k2}};
+ FOC.lv={k:tr.k,x:tr.x,y:tr.y};
+ ids.forEach(function(i){var p=P[i];FOC.nodes[i]=p.n;FOC.from[i]=[p.n.x,p.n.y];FOC.to[i]=[p.cx-p.w/2,p.cy-p.h/2];focusInstall(p.n)});
+ document.body.classList.add("foc");focusRun(0,1)}
+/* toute autre action met fin à l'effet avant d'agir : clavier, bouton, menu, appui sur un élément de la bulle (pastilles, images, flèches) */
+window.addEventListener("keydown",function(e){if(!FOC)return;if(e.key==="Shift"||e.key==="Control"||e.key==="Alt"||e.key==="Meta")return;if(e.key==="Escape"){e.stopPropagation();e.preventDefault();focusEnd(true);return}focusEnd(false)},true);
+window.addEventListener("pointerdown",function(e){if(!FOC)return;var t=e.target;
+ if(t&&t.closest&&t.closest("#cv")){if(t.closest(".node")){if(t.matches("rect.box,text,tspan"))return}else if(!t.closest("#links,#lkh,#zap"))return}
+ focusEnd(false)},true);
+window.addEventListener("contextmenu",function(){if(FOC)focusEnd(true)},true);
+
 /* ---------- effet d'électrons ----------
    Bulle sélectionnée : l'électricité remonte, dans le sens des flèches, depuis toutes les bulles
    qui l'alimentent (jusqu'aux bulles de départ) ; sur les flèches qui en partent, un seul cran.
@@ -724,7 +780,7 @@ var lastLk={id:null,t:0};
 function drawLinks(){zapBuild();var lg=$("links"),hg=$("lkh");lg.innerHTML="";hg.innerHTML="";var m=cur(),L=m.links||[];if(!L.length)return;var pos={};m.nodes.forEach(function(n){pos[n.id]=n});
  L.forEach(function(l){var a=pos[l.from],b=pos[l.to];if(!a||!b||CI.hid[l.from]||CI.hid[l.to])return;
   var LA=lkAt(l,a,b),G=LA.G,p1=G.p1,p2=G.p2,SH=LA.SH,d=SH.d;
-  var g=el("g",{"class":"lk"+(isSelLk(l.id)?" sel":""),"data-id":l.id},lg);if(l.k!==undefined)g.style.setProperty("--lc",COLORS[l.k%COLORS.length]+"cc");
+  var g=el("g",{"class":"lk"+(isSelLk(l.id)?" sel":"")+(FOC&&!FOC.lk[l.id]?" dim":""),"data-id":l.id},lg);if(l.k!==undefined)g.style.setProperty("--lc",COLORS[l.k%COLORS.length]+"cc");
   function pick(e){e.stopPropagation();if(dragged)return;if(e.shiftKey){lastLk={id:null,t:0};toggleSelLink(l.id);return}var t0=Date.now(),second=lastLk.id===l.id&&t0-lastLk.t<500;lastLk=second?{id:null,t:0}:{id:l.id,t:t0};selLink=l.id;sel=null;lms={};draw();syncPanel();if(second)editLabel(l)}
   var hit=el("path",{"class":"lkhit",d:d},g),ln=el("path",{"class":"lkline",d:d},g),hd2=null,hd1=null;
   if(l.a!==0){var v2=SH.d2;if(v2)hd2=arrowHead(p2,[p2[0]-v2[0],p2[1]-v2[1]],g,SH.h2)}
@@ -1374,7 +1430,7 @@ cv.addEventListener("pointerdown",function(e){if(e.button===2)return;
  if(moveMode&&selIds().length&&getN(selIds()[0])){moveMode=false;cv.classList.remove("movemode");drag={n:getN(selIds()[0]),x:e.clientX,y:e.clientY,on:false,shift:false};cv.setPointerCapture(e.pointerId);return}
  panMoved=false;pan={x:e.clientX-tr.x,y:e.clientY-tr.y,sx:e.clientX,sy:e.clientY,moved:false};cv.classList.add("drag");cv.setPointerCapture(e.pointerId)});
 /* carte verrouillée : on peut déplacer la vue même en posant le doigt / le curseur sur une bulle ou une flèche (un simple appui garde son effet habituel) */
-cv.addEventListener("pointerdown",function(e){if(!cur().locked||e.button!==0||pan||mk||selMode||linkFrom||moveMode)return;var t=e.target;if(t&&t.closest&&t.closest("input,textarea,button"))return;panMoved=false;pan={x:e.clientX-tr.x,y:e.clientY-tr.y,sx:e.clientX,sy:e.clientY,moved:false,el:true,touch:e.pointerType==="touch"};cv.classList.add("drag")},true);
+cv.addEventListener("pointerdown",function(e){if(!(cur().locked||FOC)||e.button!==0||pan||mk||selMode||linkFrom||moveMode)return;var t=e.target;if(t&&t.closest&&t.closest("input,textarea,button"))return;panMoved=false;pan={x:e.clientX-tr.x,y:e.clientY-tr.y,sx:e.clientX,sy:e.clientY,moved:false,el:true,touch:e.pointerType==="touch"};cv.classList.add("drag")},true);
 function endElPan(){if(pan&&pan.el){if(pan.moved){var d=pan.touch?250:0;dragged=true;panMoved=true;setTimeout(function(){dragged=false;panMoved=false},d)}pan=null;cv.classList.remove("drag")}}
 window.addEventListener("pointerup",endElPan,true);window.addEventListener("pointercancel",endElPan,true);
 cv.addEventListener("pointercancel",function(){midDown=null});
@@ -1827,7 +1883,7 @@ cv.addEventListener("mousedown",function(e){if(e.button===1)e.preventDefault()})
 var dragged=false,drag=null,mk=null;
 function setHl(id){clearHl();if(!id)return;hlId=id;var g=document.querySelector('.node[data-id="'+id+'"]');if(g)g.classList.add("dropt")}
 function nodeAt(e){var t=document.elementFromPoint(e.clientX,e.clientY),nd=t&&t.closest&&t.closest(".node");return nd?nd.getAttribute("data-id"):null}
-function startDrag(e,n){e.stopPropagation();if(e.button)return;if(cur().locked)return;moveMode=false;cv.classList.remove("movemode");drag={n:n,x:e.clientX,y:e.clientY,on:false,shift:e.shiftKey}}
+function startDrag(e,n){e.stopPropagation();if(e.button)return;if(cur().locked||FOC)return;moveMode=false;cv.classList.remove("movemode");drag={n:n,x:e.clientX,y:e.clientY,on:false,shift:e.shiftKey}}
 window.addEventListener("pointermove",function(e){
  if(mk){var a=getN(mk.from);if(!a){mk=null;return}
   if(!mk.on){if(Math.abs(e.clientX-mk.x0)+Math.abs(e.clientY-mk.y0)<5)return;mk.on=true;dragged=true;mk.path=[toWorld({clientX:mk.x0,clientY:mk.y0})]}
