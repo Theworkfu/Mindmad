@@ -226,7 +226,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v166</div>
+    <div id="ver" title="Numéro de version de la page">v167</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -995,7 +995,7 @@ var IC_LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 function updLock(){var m=cur(),b=$("bLock");b.innerHTML=m.locked?IC_LOCK:IC_UNLOCK;b.classList.toggle("on",!!m.locked);b.title=m.locked?"Déverrouiller la carte":"Verrouiller la carte";b.setAttribute("aria-label",b.title);document.body.classList.toggle("locked",!!m.locked);updHist()}
 function toggleLock(){var m=cur();if(m.locked)delete m.locked;else m.locked=true;m.mod=Date.now();endLink();ms={};selImg=null;persist();draw();toast(m.locked?"Carte verrouillée : plus aucune modification possible.":"Carte déverrouillée.")}
 function lockedMenu(n){var it=[];if(n&&n.note)it.push({icon:"📝",label:"Lire la note",fn:function(){openNote(n.id)}});if(n)it.push({icon:"⧉",label:"Copier",fn:function(){if(selIds().indexOf(n.id)<0){sel=n.id;ms={}}copyAct()}});if(it.length)it.push("-");
- it.push({icon:"🔓",label:"Déverrouiller la carte",fn:toggleLock},{icon:"⌖",label:"Recentrer la vue",fn:fit},{icon:"⤓",label:"Exporter la carte…",fn:exportAct});return it}
+ it.push({icon:"⌖",label:"Recentrer la vue",fn:fit});return it}
 $("bLock").onclick=toggleLock;
 /* magnétisme : pendant un déplacement, la bulle (ou le bloc) s'aligne sur les bords et centres des autres bulles proches ; Alt = l'ignorer */
 var lastCol=+store.get("mm_lastcol",0)||0; function snapOn(){try{return cur().snap!==false}catch(e){return true}}
@@ -1296,7 +1296,7 @@ function mainMenu(){MAINOPEN=true;var sm=sortedMaps();if(!ctxOpen()&&!PIN)FROZEN
   else{var pos={};FROZEN.forEach(function(id,i){pos[id]=i});
    sm=sm.map(function(m,i){return{m:m,i:i}}).sort(function(a,b){var pa=pos[a.m.id],pb=pos[b.m.id];if(pa===undefined&&pb===undefined)return a.i-b.i;if(pa===undefined)return -1;if(pb===undefined)return 1;return pa-pb}).map(function(o){return o.m})}}
  else FROZEN=null;
- var it=[{icon:"home",label:"Accueil",fly:true,fn:function(){showHome(true)}},{icon:"＋",label:"Nouvelle carte…",keep:true,pin:true,fn:newMapAct},{icon:"📁",label:"Nouveau dossier…",keep:true,fn:function(){newFolder("")}},{icon:"📂",label:"Importer une carte…",fn:function(){$("file").click()}},
+ var it=[{icon:"home",label:"Accueil",fly:true,fn:function(){showHome(true)}},{icon:"＋",label:"Nouvelle carte…",keep:true,pin:true,fn:newMapAct},{icon:"📁",label:"Nouveau dossier…",keep:true,fn:function(){newFolder("")}},
   {icon:"🗑",label:"Corbeille",fn:openTrash},"-",{sortbar:true,title:"Trier les cartes par :"}];
  /* dossiers : le dossier d'une carte est un chemin « Parent/Sous-dossier » (champ « folder », enregistré et synchronisé avec la carte) ; un dossier vide créé ici n'est mémorisé que sur cet appareil */
  var FL=folderPaths();
@@ -1733,7 +1733,6 @@ function bgMenu(pt,withMap){var it=[];if(!selIds().length&&!selLink)it.push({ico
  else if(!NT&&selIds().length===1&&getN(selIds()[0]))it.push({icon:"group",label:"Créer un groupe avec la bulle sélectionnée",fn:groupSel});
  if(withMap)it.push("-",
   {icon:"⌖",label:"Recentrer la vue",fn:fit},
-  {icon:"⤓",label:"Exporter la carte",fn:exportAct},
   "-",
   {icon:"✕",label:"Supprimer la carte…",danger:true,fn:delMapAct});return it}
 var lastCtxT=0;
