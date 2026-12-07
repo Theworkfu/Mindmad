@@ -225,7 +225,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v171</div>
+    <div id="ver" title="Numéro de version de la page">v172</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -577,7 +577,10 @@ function facing(a,b){var hs=b.x>=a.x+a.w?1:(b.x+b.w<=a.x?-1:0),vs=b.y>=a.y+a.h?1
  else if(hs)h=true;else if(vs)h=false;
  else{var ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),oy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);h=ox<=oy}
  return h?[hs||((b.x+b.x+b.w)>=(a.x+a.x+a.w)?1:-1),0]:[0,vs||((b.y+b.y+b.h)>=(a.y+a.y+a.h)?1:-1)]}
-function sidePt(n,d){return[n.x+n.w*(d[0]>0?1:d[0]<0?0:.5),n.y+n.h*(d[1]>0?1:d[1]<0?0:.5)]}
+/* t : position le long du côté (0..1), utilisée seulement pendant le rapprochement du chemin pour répartir les flèches sur le contour de la bulle */
+var CURL=null;
+function foff(e,d){var l=CURL;if(!FOC||!l||!FOC.sa)return undefined;var S=(e==="a"?FOC.sa:FOC.sb)[l.id],t=(e==="a"?FOC.oa:FOC.ob)[l.id];return(S&&t!==undefined&&S[0]===d[0]&&S[1]===d[1])?t:undefined}
+function sidePt(n,d,t){var u=t===undefined?.5:t;return[n.x+n.w*(d[0]>0?1:d[0]<0?0:u),n.y+n.h*(d[1]>0?1:d[1]<0?0:u)]}
 /* retire les points confondus ou alignés (le tracé reste le même) */
 function simplifyPts(P){var o=[P[0]],i;for(i=1;i<P.length-1;i++){var a=o[o.length-1],b=P[i],c=P[i+1];if(Math.hypot(b[0]-a[0],b[1]-a[1])<.5)continue;
   var cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]),dt=(b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]);if(Math.abs(cr)<1e-6&&dt>0)continue;o.push(b)}
@@ -586,7 +589,7 @@ var SCACHE={},SCN=0,DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 function plen(P){var t=0,i;for(i=1;i<P.length;i++)t+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return t}
 /* tracé entre le côté n1 de a et le côté n2 de b : tronçon perpendiculaire à chaque bord, puis segment droit ou contournement.
    O : rectangles (avec marge) des autres bulles proches. strict : renvoie null si ce tracé touche une bulle ; sinon renvoie le meilleur tracé possible avec ok=false */
-function sideRoute(a,b,n1,n2,O,strict){var q1=sidePt(a,n1),q2=sidePt(b,n2),opp=n1[0]===-n2[0]&&n1[1]===-n2[1],
+function sideRoute(a,b,n1,n2,O,strict){var q1=sidePt(a,n1,foff("a",n1)),q2=sidePt(b,n2,foff("b",n2)),opp=n1[0]===-n2[0]&&n1[1]===-n2[1],
   g=opp?(q2[0]-q1[0])*n1[0]+(q2[1]-q1[1])*n1[1]:Math.hypot(q2[0]-q1[0],q2[1]-q1[1])/2,
   ST=opp?(g>52?26:(g>16?g/2:(g>0?8:16))):Math.max(8,Math.min(26,g)),
   s1=[q1[0]+n1[0]*ST,q1[1]+n1[1]*ST],s2=[q2[0]+n2[0]*ST,q2[1]+n2[1]*ST],ok=true,R=[padRect(a),padRect(b)],mid=[],i,k,path;
@@ -603,9 +606,10 @@ function sideRoute(a,b,n1,n2,O,strict){var q1=sidePt(a,n1),q2=sidePt(b,n2),opp=n
    dès que ce n'est plus le cas, il bascule vers la direction où se trouve b (règle facing) */
 function offIn(a,b,d){var dx=(b.x+b.w/2)-(a.x+a.w/2),dy=(b.y+b.h/2)-(a.y+a.h/2);return d[0]>0?dx>0:d[0]<0?dx<0:d[1]>0?dy>0:dy<0}
 /* mode Notes : pas d'hystérésis ni de choix de côté : une fille rangée à droite de sa mère est toujours reliée droite → gauche ; sinon (flèche libre) côté calculé d'après les positions, sans mémorisation (le côté du schéma reste intact dans l.sd) */
-function linkDir(l,a,b){if(cur().mode==="notes"){if(b.x>=a.x+a.w)return[1,0];var f0=facing(a,b);return[f0[0],f0[1]]}var s=l.sd;if(s&&s.length===2&&Math.abs(s[0])+Math.abs(s[1])===1&&offIn(a,b,s))return s;var f=facing(a,b);l.sd=[f[0],f[1]];return l.sd}
+function linkDir(l,a,b){if(FOC&&FOC.sa&&FOC.sa[l.id])return FOC.sa[l.id];if(cur().mode==="notes"){if(b.x>=a.x+a.w)return[1,0];var f0=facing(a,b);return[f0[0],f0[1]]}var s=l.sd;if(s&&s.length===2&&Math.abs(s[0])+Math.abs(s[1])===1&&offIn(a,b,s))return s;var f=facing(a,b);l.sd=[f[0],f[1]];return l.sd}
 function linkGeom(l,a,b){var f=linkDir(l,a,b),n2=[-f[0],-f[1]],Ob=[],OfN=[],OfW=[],G,x0=Math.min(a.x,b.x)-150,x1=Math.max(a.x+a.w,b.x+b.w)+150,y0=Math.min(a.y,b.y)-150,y1=Math.max(a.y+a.h,b.y+b.h)+150;
  /* obstacles : les autres bulles (Ob), et les cadres des groupes que la flèche ne relie pas (Of) — le cadre d'un groupe auquel appartient l'une des deux bulles reste franchissable */
+ if(FOC&&FOC.sb&&FOC.sb[l.id])n2=FOC.sb[l.id];CURL=l;
  var NT=cur().mode==="notes";
  cur().nodes.forEach(function(n){if(n===a||n===b||CI.hid[n.id])return;if(FOC&&!FOC.set[n.id])return;if(NT&&drag&&drag.on&&drag.mvset&&drag.mvset[n.id])return;if(n.grp&&n.grp!==a.grp&&n.grp!==b.grp)return;var r=padRect(n);if(r.x2<x0||r.x>x1||r.y2<y0||r.y>y1)return;Ob.push(r)});
  if(NT&&(l.a===undefined||l.a===1)&&b.x>=a.x+a.w)Ob=[];
@@ -614,7 +618,7 @@ function linkGeom(l,a,b){var f=linkDir(l,a,b),n2=[-f[0],-f[1]],Ob=[],OfN=[],OfW=
     (pas quand il est gêné par les deux bulles reliées elles-mêmes, ni pour un simple détour : les côtés ne changent alors que selon la règle des centres), et on garde le plus court tracé dégagé (un changement de côté coûte 90 px par extrémité) */
  function attempt(O){var r=sideRoute(a,b,f,n2,O,false),P=r.pts,okk=r.ok,dd=Math.hypot(P[P.length-1][0]-P[0][0],P[P.length-1][1]-P[0][1]);
   if(!r.ok&&sideRoute(a,b,f,n2,[],false).ok){
-   var key=[f[0],f[1],a.x,a.y,a.w,a.h,b.x,b.y,b.w,b.h].join(",")+"#"+O.map(function(o){return[o.x,o.y,o.x2,o.y2].join(",")}).join(";"),ch=SCACHE[key];
+   var key=[f[0],f[1],a.x,a.y,a.w,a.h,b.x,b.y,b.w,b.h].join(",")+(FOC&&FOC.sa?"@"+[FOC.oa[l.id],FOC.ob[l.id],n2.join()].join("/"):"")+"#"+O.map(function(o){return[o.x,o.y,o.x2,o.y2].join(",")}).join(";"),ch=SCACHE[key];
    if(ch===undefined){var best=null;DIRS.forEach(function(d1){DIRS.forEach(function(d2){if(d1[0]===f[0]&&d1[1]===f[1]&&d2[0]===n2[0]&&d2[1]===n2[1])return;var c=sideRoute(a,b,d1,d2,O,true);if(c){c.sc=c.len+((d1[0]===f[0]&&d1[1]===f[1])?0:90)+((d2[0]===n2[0]&&d2[1]===n2[1])?0:90);if(!best||c.sc<best.sc)best=c}});});
     ch=(best&&(!r.ok||best.sc<r.len))?best.pts:false;if(++SCN>500){SCACHE={};SCN=1}SCACHE[key]=ch}
    if(ch){P=ch;okk=true}}
@@ -624,7 +628,7 @@ function linkGeom(l,a,b){var f=linkDir(l,a,b),n2=[-f[0],-f[1]],Ob=[],OfN=[],OfW=
   var res=attempt(Ob.concat(OfN));
   if(res.ok){if(OfW.length){var rw=attempt(Ob.concat(OfW));if(rw.ok&&plen(rw.P)<=plen(res.P)*1.25+40)res=rw}}
   else if(OfN.length)res=attempt(Ob);
- var P=res.P;G={pts:P};G.p1=P[0];G.p2=P[P.length-1];G.mid=lineAt(G,.5);return G}
+ var P=res.P;G={pts:P};G.p1=P[0];G.p2=P[P.length-1];G.mid=lineAt(G,.5);CURL=null;return G}
 function lineCum(G){if(!G.cum){var c=[0],P=G.pts,i;for(i=1;i<P.length;i++)c[i]=c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);G.cum=c}return G.cum}
 function lineLen(G){var c=lineCum(G);return Math.max(c[c.length-1],1)}
 /* point situé à la fraction t (0..1) de la longueur du tracé */
@@ -697,15 +701,30 @@ function focusStart(){var m=cur(),S=sel&&getN(sel);if(FOC||!S||m.mode==="notes")
  function relax(c,fwd){var col=cols[c],des={};
   col.forEach(function(i){var ns=nb[i].filter(function(j){return fwd?colOf[j]<c:colOf[j]>c});des[i]=ns.length?ns.reduce(function(q,j){return q+cyv[j]},0)/ns.length:cyv[i]});
   col.sort(function(x,y){return des[x]-des[y]});
-  var bot=-1e9,pl={},sh=0;col.forEach(function(i){var h=P[i].h,y=Math.max(des[i],bot+gapV+h/2);pl[i]=y;bot=y+h/2;sh+=des[i]-y});
-  sh/=col.length;col.forEach(function(i){cyv[i]=pl[i]+sh})}
+  var tot=gapV*(col.length-1),mean=0;col.forEach(function(i){tot+=P[i].h;mean+=des[i]});mean/=col.length;
+  var y=mean-tot/2;col.forEach(function(i){cyv[i]=y+P[i].h/2;y+=P[i].h+gapV})}
  for(var sw=0;sw<4;sw++){for(var cf=1;cf<cols.length;cf++)relax(cf,true);for(var cb=cols.length-2;cb>=0;cb--)relax(cb,false)}
- var shx=A.cx-A.w/2-colX[colOf[S.id]],shy=A.cy-cyv[S.id];
- ids.forEach(function(i){var p=P[i];p.cx=colX[colOf[i]]+shx+p.w/2;p.cy=cyv[i]+shy});
+ var shx=A.cx-colX[colOf[S.id]]-colW[colOf[S.id]]/2,shy=A.cy-cyv[S.id];
+ ids.forEach(function(i){var p=P[i];p.cx=colX[colOf[i]]+colW[colOf[i]]/2+shx;p.cy=cyv[i]+shy});
  var arr=ids.map(function(i){return P[i]});
+ /* flèches : de droite à gauche dans le sens des colonnes ; quand trop de flèches arrivent (ou partent) du même côté d'une bulle, les premières passent par le haut, les dernières par le bas ;
+    sur chaque côté, les points d'attache sont répartis régulièrement (dans l'ordre des bulles reliées, pour éviter les croisements) */
+ var sa={},sb={},oa={},ob={},ends=[];
+ links.forEach(function(l){var c1=colOf[l.from],c2=colOf[l.to],d1;if(c1<c2)d1=[1,0];else if(c1>c2)d1=[-1,0];else d1=P[l.from].cy<=P[l.to].cy?[0,1]:[0,-1];
+  sa[l.id]=d1;sb[l.id]=[-d1[0],-d1[1]];ends.push({l:l,e:"a",n:l.from,o:l.to},{l:l,e:"b",n:l.to,o:l.from})});
+ function sideOf(e){return e.e==="a"?sa[e.l.id]:sb[e.l.id]}
+ function setSide(e,d){(e.e==="a"?sa:sb)[e.l.id]=d}
+ ids.forEach(function(i){var hz={};ends.forEach(function(e){if(e.n!==i)return;var k=sideOf(e).join(",");(hz[k]=hz[k]||[]).push(e)});
+  Object.keys(hz).forEach(function(k){var L=hz[k],d=k.split(",").map(Number);if(d[0]===0)return;
+   L.sort(function(x,y){return P[x.o].cy-P[y.o].cy});var cap=Math.max(2,Math.floor(P[i].h/14));
+   if(L.length>cap){var ex=L.length-cap,nT=Math.ceil(ex/2),nB=ex-nT;L.forEach(function(e,q){if(q<nT)setSide(e,[0,-1]);else if(q>=L.length-nB)setSide(e,[0,1])})}})});
+ var g2={};ends.forEach(function(e){var d=sideOf(e),k=e.n+"|"+d.join(",");(g2[k]=g2[k]||[]).push(e)});
+ Object.keys(g2).forEach(function(k){var L=g2[k],d=sideOf(L[0]),onX=d[1]!==0;
+  L.sort(function(x,y){return onX?P[x.o].cx-P[y.o].cx:P[x.o].cy-P[y.o].cy});
+  L.forEach(function(e,ix){(e.e==="a"?oa:ob)[e.l.id]=L.length>1?.18+ix*.64/(L.length-1):.5})});
  var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;arr.forEach(function(p){x0=Math.min(x0,p.cx-p.w/2);x1=Math.max(x1,p.cx+p.w/2);y0=Math.min(y0,p.cy-p.h/2);y1=Math.max(y1,p.cy+p.h/2)});
  var kf=Math.min(W/(x1-x0+80),(H-70)/(y1-y0+80)),k2=Math.max(.15,Math.min(kf,Math.max(tr.k,1)));
- FOC={id:S.id,set:set,lk:lk,nodes:{},from:{},to:{},t:0,drawing:false,lv:null,raf:0,closing:false,
+ FOC={id:S.id,set:set,lk:lk,sa:sa,sb:sb,oa:oa,ob:ob,nodes:{},from:{},to:{},t:0,drawing:false,lv:null,raf:0,closing:false,
   v0:{k:tr.k,x:tr.x,y:tr.y},v1:{k:k2,x:W/2-(x0+x1)/2*k2,y:(H+60)/2-(y0+y1)/2*k2}};
  FOC.lv={k:tr.k,x:tr.x,y:tr.y};
  ids.forEach(function(i){var p=P[i];FOC.nodes[i]=p.n;FOC.from[i]=[p.n.x,p.n.y];FOC.to[i]=[p.cx-p.w/2,p.cy-p.h/2];focusInstall(p.n)});
