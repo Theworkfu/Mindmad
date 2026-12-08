@@ -228,7 +228,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v175</div>
+    <div id="ver" title="Numéro de version de la page">v176</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -616,7 +616,7 @@ function linkGeom(l,a,b){var f=linkDir(l,a,b),n2=[-f[0],-f[1]],Ob=[],OfN=[],OfW=
  var NT=cur().mode==="notes";
  cur().nodes.forEach(function(n){if(n===a||n===b||CI.hid[n.id])return;if(FOC&&!FOC.set[n.id])return;if(NT&&drag&&drag.on&&drag.mvset&&drag.mvset[n.id])return;if(n.grp&&n.grp!==a.grp&&n.grp!==b.grp)return;var r=padRect(n);if(r.x2<x0||r.x>x1||r.y2<y0||r.y>y1)return;Ob.push(r)});
  if(NT&&(l.a===undefined||l.a===1)&&b.x>=a.x+a.w)Ob=[];
- grpRects().forEach(function(q){if(q.g===a.grp||q.g===b.grp)return;[[LPAD,OfN],[GPAD,OfW]].forEach(function(o){var d=o[0],r={x:q.x-d,y:q.y-d,x2:q.x+q.w+d,y2:q.y+q.h+d};if(r.x2<x0||r.x>x1||r.y2<y0||r.y>y1)return;o[1].push(r)})});
+ grpRects().forEach(function(q){if(FOC||q.g===a.grp||q.g===b.grp)return;/* zoom : les cadres des groupes sont ignorés (estompés, ils ne doivent pas dévier les flèches) */[[LPAD,OfN],[GPAD,OfW]].forEach(function(o){var d=o[0],r={x:q.x-d,y:q.y-d,x2:q.x+q.w+d,y2:q.y+q.h+d};if(r.x2<x0||r.x>x1||r.y2<y0||r.y>y1)return;o[1].push(r)})});
  /* les côtés mémorisés (départ sur a, arrivée sur le côté opposé de b) sont le choix par défaut ; on essaie les autres côtés des deux bulles seulement si ce tracé touche une AUTRE bulle ou un cadre
     (pas quand il est gêné par les deux bulles reliées elles-mêmes, ni pour un simple détour : les côtés ne changent alors que selon la règle des centres), et on garde le plus court tracé dégagé (un changement de côté coûte 90 px par extrémité) */
  function attempt(O){var r=sideRoute(a,b,f,n2,O,false),P=r.pts,okk=r.ok,dd=Math.hypot(P[P.length-1][0]-P[0][0],P[P.length-1][1]-P[0][1]);
