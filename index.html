@@ -42,6 +42,9 @@ body.fs #tBar,body.fs #fabC,body.fs #cloudBadge,body.fs #ver,body.fs #fabs,body.
 .node text{fill:var(--ink);font-size:14px;pointer-events:none}
 .node.sel rect.box{stroke-width:5;fill:color-mix(in srgb,var(--sc,var(--accent)) 16%,var(--node));filter:drop-shadow(0 0 7px var(--sc,var(--accent))) drop-shadow(0 0 2px var(--sc,var(--accent)))}
 .node{cursor:grab;user-select:none;-webkit-user-select:none}.node.dim,.lk.dim,body.foc #grps{opacity:var(--dimo,1)}
+body.foc #grps,body.foc #edges,body.foc #links,body.foc #zap,body.foc #lkh{transition:opacity .2s}
+body.foc .node.dim,body.foc .lk.dim{transition:opacity .38s ease-in-out}
+body.focrun #grps,body.focrun #edges,body.focrun #links,body.focrun #zap,body.focrun #lkh{opacity:0}
 .edge{fill:none;stroke:var(--edge);stroke-width:2}
 .tog circle{fill:var(--panel);stroke:var(--edge)}
 .tog text{font-size:11px;fill:var(--muted);text-anchor:middle}
@@ -225,7 +228,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v172</div>
+    <div id="ver" title="Numéro de version de la page">v173</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -657,20 +660,28 @@ function shaft(G,l){var P=G.pts.map(function(p){return p.slice()}),n=P.length,p1
 var FOC=null,FOCT=0;
 function focusInstall(n){var ox=n.x,oy=n.y;Object.defineProperty(n,"toJSON",{value:function(){var c={};for(var k in this)if(Object.prototype.hasOwnProperty.call(this,k))c[k]=this[k];c.x=ox;c.y=oy;return c},configurable:true,writable:true,enumerable:false})}
 function focusView(){return FOC&&FOC.lv&&Math.abs(tr.k-FOC.lv.k)<1e-6&&Math.abs(tr.x-FOC.lv.x)<.5&&Math.abs(tr.y-FOC.lv.y)<.5}
-function focusApply(t){var F=FOC;if(!F)return;var same=focusView()||!F.lv;
+function focusApply(t,light){var F=FOC;if(!F)return;var same=focusView()||!F.lv;
  Object.keys(F.nodes).forEach(function(i){var n=F.nodes[i],a=F.from[i],b=F.to[i];n.x=a[0]+(b[0]-a[0])*t;n.y=a[1]+(b[1]-a[1])*t});
  if(same){tr.k=F.v0.k+(F.v1.k-F.v0.k)*t;tr.x=F.v0.x+(F.v1.x-F.v0.x)*t;tr.y=F.v0.y+(F.v1.y-F.v0.y)*t;F.lv={k:tr.k,x:tr.x,y:tr.y}}else F.lv=null;
- applyT();document.body.style.setProperty("--dimo",String(1-.82*t));
+ applyT();
+ /* pendant le glissement : on déplace seulement les bulles déjà dessinées (aucun recalcul des flèches) ; un seul vrai redessin à la fin */
+ if(light){var ng=$("nodes");Object.keys(F.nodes).forEach(function(i){var n=F.nodes[i],g=ng.querySelector('[data-id="'+i+'"]');if(g)g.setAttribute("transform","translate("+n.x+","+n.y+")")});return}
+ document.body.style.setProperty("--dimo",String(1-.82*t));
  F.drawing=true;try{draw()}finally{if(FOC)FOC.drawing=false}
  Array.prototype.forEach.call(document.querySelectorAll(".node.dim"),function(e){e.parentNode.insertBefore(e,e.parentNode.firstChild)})}
 function focusRun(t0,t1,done){var F=FOC;if(!F)return;if(F.raf)cancelAnimationFrame(F.raf);
  var dur=zapRM?1:Math.max(1,Math.round(380*Math.abs(t1-t0))),st=performance.now();
- function step(now){if(FOC!==F)return;var q=Math.min(1,(now-st)/dur),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2,t=t0+(t1-t0)*e;F.t=t;focusApply(t);if(q<1)F.raf=requestAnimationFrame(step);else{F.raf=0;if(done)done()}}
+ document.body.classList.add("focrun");document.body.style.setProperty("--dimo",String(1-.82*t1));
+ function step(now){if(FOC!==F)return;var q=Math.min(1,(now-st)/dur),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2,t=t0+(t1-t0)*e;F.t=t;
+  if(q<1){focusApply(t,true);F.raf=requestAnimationFrame(step);return}
+  F.raf=0;
+  if(t1>0){focusApply(t);requestAnimationFrame(function(){document.body.classList.remove("focrun")})}else focusApply(t,true);
+  if(done)done()}
  F.raf=requestAnimationFrame(step)}
 /* rétablit tout de suite les vraies positions (sans redessiner) */
 function focusRestore(){var F=FOC;if(!F)return;if(F.raf)cancelAnimationFrame(F.raf);var vs=focusView();FOC=null;
  Object.keys(F.nodes).forEach(function(i){var n=F.nodes[i];n.x=F.from[i][0];n.y=F.from[i][1];delete n.toJSON});
- document.body.classList.remove("foc");document.body.style.removeProperty("--dimo");
+ document.body.classList.remove("foc");document.body.classList.remove("focrun");document.body.style.removeProperty("--dimo");
  if(vs){tr.k=F.v0.k;tr.x=F.v0.x;tr.y=F.v0.y;applyT()}}
 function focusEnd(anim){var F=FOC;if(!F)return;if(!anim||F.closing){focusRestore();draw();return}
  F.closing=true;focusRun(F.t,0,function(){if(FOC===F){focusRestore();draw()}})}
@@ -683,18 +694,22 @@ function focusStart(){var m=cur(),S=sel&&getN(sel);if(FOC||!S||m.mode==="notes")
  var A=P[S.id];
  /* rangement en colonnes, de gauche à droite dans le sens des flèches (comme le mode Notes) : sources → bulle sélectionnée → suite ;
     colonnes assez espacées pour lire le texte des flèches, bulles empilées sans se toucher, ordre choisi pour limiter les croisements */
- var gapV=30,links=[],seenL={};
+ var gapV=14,links=[],seenL={};
  plan.forEach(function(r){var l=r.l;if(seenL[l.id]||l.from===l.to||!P[l.from]||!P[l.to])return;seenL[l.id]=1;links.push(l)});
  var layer={};ids.forEach(function(i){layer[i]=0});
- for(var rr=0;rr<ids.length;rr++){var chg=false;links.forEach(function(l){var v=layer[l.from]+1;if(v<ids.length&&layer[l.to]<v){layer[l.to]=v;chg=true}});if(!chg)break}
- var hasIn={};links.forEach(function(l){hasIn[l.to]=1});
- ids.forEach(function(i){if(hasIn[i])return;var mn=1e9;links.forEach(function(l){if(l.from===i)mn=Math.min(mn,layer[l.to])});if(mn<1e9&&mn-1>layer[i])layer[i]=mn-1});
+ /* liens « retour » (cycles) mis de côté pour le calcul des colonnes : deux bulles reliées ne sont jamais dans la même colonne, donc jamais de flèche en haut ou en bas */
+ var outL={},stt={},back={},inAll={};ids.forEach(function(i){outL[i]=[]});links.forEach(function(l){outL[l.from].push(l);inAll[l.to]=1});
+ function dfs(u){stt[u]=1;outL[u].forEach(function(l){var v=l.to;if(stt[v]===1)back[l.id]=1;else if(!stt[v])dfs(v)});stt[u]=2}
+ ids.filter(function(i){return!inAll[i]}).concat([S.id],ids).forEach(function(i){if(!stt[i])dfs(i)});
+ for(var rr=0;rr<ids.length;rr++){var chg=false;links.forEach(function(l){if(back[l.id])return;var v=layer[l.from]+1;if(v<ids.length&&layer[l.to]<v){layer[l.to]=v;chg=true}});if(!chg)break}
+ var hasIn={};links.forEach(function(l){if(!back[l.id])hasIn[l.to]=1});
+ ids.forEach(function(i){if(hasIn[i])return;var mn=1e9;links.forEach(function(l){if(l.from===i&&!back[l.id])mn=Math.min(mn,layer[l.to])});if(mn<1e9&&mn-1>layer[i])layer[i]=mn-1});
  var LV=[];ids.forEach(function(i){if(LV.indexOf(layer[i])<0)LV.push(layer[i])});LV.sort(function(x,y){return x-y});
  var colOf={},cols=LV.map(function(){return[]});
  ids.slice().sort(function(x,y){return P[x].cy-P[y].cy}).forEach(function(i){var c=LV.indexOf(layer[i]);colOf[i]=c;cols[c].push(i)});
  function lblW(l){var t=String(l.label||"").replace(/~~|\*\*|__/g,"");if(!t.trim())return 0;var w=0;t.split("\n").forEach(function(q){w=Math.max(w,textW(q)*11/14)});return w}
- var colW=cols.map(function(col){return Math.max.apply(null,col.map(function(i){return P[i].w}))}),gapH=cols.map(function(){return 90});
- links.forEach(function(l){var c1=colOf[l.from],c2=colOf[l.to],lo=Math.min(c1,c2);if(Math.abs(c1-c2)===1)gapH[lo]=Math.max(gapH[lo],lblW(l)+70)});
+ var colW=cols.map(function(col){return Math.max.apply(null,col.map(function(i){return P[i].w}))}),gapH=cols.map(function(){return 56});
+ links.forEach(function(l){var c1=colOf[l.from],c2=colOf[l.to],lo=Math.min(c1,c2);if(Math.abs(c1-c2)===1)gapH[lo]=Math.max(gapH[lo],lblW(l)+44)});
  var colX=[0];for(var c0=1;c0<cols.length;c0++)colX[c0]=colX[c0-1]+colW[c0-1]+gapH[c0-1];
  var cyv={};cols.forEach(function(col){var y=0;col.forEach(function(i){cyv[i]=y+P[i].h/2;y+=P[i].h+gapV});var tot=y-gapV;col.forEach(function(i){cyv[i]-=tot/2})});
  var nb={};ids.forEach(function(i){nb[i]=[]});links.forEach(function(l){nb[l.from].push(l.to);nb[l.to].push(l.from)});
@@ -705,30 +720,28 @@ function focusStart(){var m=cur(),S=sel&&getN(sel);if(FOC||!S||m.mode==="notes")
   var y=mean-tot/2;col.forEach(function(i){cyv[i]=y+P[i].h/2;y+=P[i].h+gapV})}
  for(var sw=0;sw<4;sw++){for(var cf=1;cf<cols.length;cf++)relax(cf,true);for(var cb=cols.length-2;cb>=0;cb--)relax(cb,false)}
  var shx=A.cx-colX[colOf[S.id]]-colW[colOf[S.id]]/2,shy=A.cy-cyv[S.id];
- ids.forEach(function(i){var p=P[i];p.cx=colX[colOf[i]]+colW[colOf[i]]/2+shx;p.cy=cyv[i]+shy});
+ var cS=colOf[S.id];
+ /* colonnes à gauche de la bulle cliquée : alignées sur leur bord droit ; à droite : sur leur bord gauche ; la colonne de la bulle cliquée reste centrée */
+ ids.forEach(function(i){var p=P[i],c=colOf[i];p.cx=(c<cS?colX[c]+colW[c]-p.w/2:(c>cS?colX[c]+p.w/2:colX[c]+colW[c]/2))+shx;p.cy=cyv[i]+shy});
  var arr=ids.map(function(i){return P[i]});
- /* flèches : de droite à gauche dans le sens des colonnes ; quand trop de flèches arrivent (ou partent) du même côté d'une bulle, les premières passent par le haut, les dernières par le bas ;
+ /* flèches : de droite à gauche dans le sens des colonnes (jamais par le haut ou le bas d'une bulle) ;
     sur chaque côté, les points d'attache sont répartis régulièrement (dans l'ordre des bulles reliées, pour éviter les croisements) */
  var sa={},sb={},oa={},ob={},ends=[];
  links.forEach(function(l){var c1=colOf[l.from],c2=colOf[l.to],d1;if(c1<c2)d1=[1,0];else if(c1>c2)d1=[-1,0];else d1=P[l.from].cy<=P[l.to].cy?[0,1]:[0,-1];
   sa[l.id]=d1;sb[l.id]=[-d1[0],-d1[1]];ends.push({l:l,e:"a",n:l.from,o:l.to},{l:l,e:"b",n:l.to,o:l.from})});
  function sideOf(e){return e.e==="a"?sa[e.l.id]:sb[e.l.id]}
  function setSide(e,d){(e.e==="a"?sa:sb)[e.l.id]=d}
- ids.forEach(function(i){var hz={};ends.forEach(function(e){if(e.n!==i)return;var k=sideOf(e).join(",");(hz[k]=hz[k]||[]).push(e)});
-  Object.keys(hz).forEach(function(k){var L=hz[k],d=k.split(",").map(Number);if(d[0]===0)return;
-   L.sort(function(x,y){return P[x.o].cy-P[y.o].cy});var cap=Math.max(2,Math.floor(P[i].h/14));
-   if(L.length>cap){var ex=L.length-cap,nT=Math.ceil(ex/2),nB=ex-nT;L.forEach(function(e,q){if(q<nT)setSide(e,[0,-1]);else if(q>=L.length-nB)setSide(e,[0,1])})}})});
  var g2={};ends.forEach(function(e){var d=sideOf(e),k=e.n+"|"+d.join(",");(g2[k]=g2[k]||[]).push(e)});
  Object.keys(g2).forEach(function(k){var L=g2[k],d=sideOf(L[0]),onX=d[1]!==0;
   L.sort(function(x,y){return onX?P[x.o].cx-P[y.o].cx:P[x.o].cy-P[y.o].cy});
-  L.forEach(function(e,ix){(e.e==="a"?oa:ob)[e.l.id]=L.length>1?.18+ix*.64/(L.length-1):.5})});
+  L.forEach(function(e,ix){(e.e==="a"?oa:ob)[e.l.id]=L.length>1?.12+ix*.76/(L.length-1):.5})});
  var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;arr.forEach(function(p){x0=Math.min(x0,p.cx-p.w/2);x1=Math.max(x1,p.cx+p.w/2);y0=Math.min(y0,p.cy-p.h/2);y1=Math.max(y1,p.cy+p.h/2)});
  var kf=Math.min(W/(x1-x0+80),(H-70)/(y1-y0+80)),k2=Math.max(.15,Math.min(kf,Math.max(tr.k,1)));
  FOC={id:S.id,set:set,lk:lk,sa:sa,sb:sb,oa:oa,ob:ob,nodes:{},from:{},to:{},t:0,drawing:false,lv:null,raf:0,closing:false,
   v0:{k:tr.k,x:tr.x,y:tr.y},v1:{k:k2,x:W/2-(x0+x1)/2*k2,y:(H+60)/2-(y0+y1)/2*k2}};
  FOC.lv={k:tr.k,x:tr.x,y:tr.y};
  ids.forEach(function(i){var p=P[i];FOC.nodes[i]=p.n;FOC.from[i]=[p.n.x,p.n.y];FOC.to[i]=[p.cx-p.w/2,p.cy-p.h/2];focusInstall(p.n)});
- document.body.classList.add("foc");focusRun(0,1)}
+ document.body.classList.add("foc");focusApply(0);focusRun(0,1)}
 /* toute autre action met fin à l'effet avant d'agir : clavier, bouton, menu, appui sur un élément de la bulle (pastilles, images, flèches) */
 window.addEventListener("keydown",function(e){if(!FOC)return;if(e.key==="Shift"||e.key==="Control"||e.key==="Alt"||e.key==="Meta")return;if(e.key==="Escape"){e.stopPropagation();e.preventDefault();focusEnd(true);return}focusEnd(false)},true);
 window.addEventListener("pointerdown",function(e){if(!FOC)return;var t=e.target;
