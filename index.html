@@ -43,7 +43,7 @@ body.fs #tBar,body.fs #fabC,body.fs #cloudBadge,body.fs #ver,body.fs #fabs,body.
 .node.sel rect.box{stroke-width:5;fill:color-mix(in srgb,var(--sc,var(--accent)) 16%,var(--node));filter:drop-shadow(0 0 7px var(--sc,var(--accent))) drop-shadow(0 0 2px var(--sc,var(--accent)))}
 .node{cursor:grab;user-select:none;-webkit-user-select:none}.node.dim,.lk.dim,body.foc #grps{opacity:var(--dimo,1)}
 body.foc #grps,body.foc #edges,body.foc #links,body.foc #zap,body.foc #lkh{transition:opacity .2s}
-body.foc .node.dim,body.foc .lk.dim{transition:opacity .54s ease-in-out}
+body.foc .node.dim,body.foc .lk.dim{transition:opacity 1.08s ease-in-out}
 body.focrun #grps,body.focrun #edges,body.focrun #links,body.focrun #zap,body.focrun #lkh{opacity:0}
 .edge{fill:none;stroke:var(--edge);stroke-width:2}
 .tog circle{fill:var(--panel);stroke:var(--edge)}
@@ -228,7 +228,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v177</div>
+    <div id="ver" title="Numéro de version de la page">v178</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -672,7 +672,7 @@ function focusApply(t,light){var F=FOC;if(!F)return;var same=focusView()||!F.lv;
  F.drawing=true;try{draw()}finally{if(FOC)FOC.drawing=false}
  Array.prototype.forEach.call(document.querySelectorAll(".node.dim"),function(e){e.parentNode.insertBefore(e,e.parentNode.firstChild)})}
 function focusRun(t0,t1,done){var F=FOC;if(!F)return;if(F.raf)cancelAnimationFrame(F.raf);
- var dur=zapRM?1:Math.max(1,Math.round(540*Math.abs(t1-t0))),st=performance.now();
+ var dur=zapRM?1:Math.max(1,Math.round(1080*Math.abs(t1-t0))),st=performance.now();
  document.body.classList.add("focrun");document.body.style.setProperty("--dimo",String(1-.82*t1));
  function step(now){if(FOC!==F)return;var q=Math.min(1,(now-st)/dur),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2,t=t0+(t1-t0)*e;F.t=t;
   if(q<1){focusApply(t,true);F.raf=requestAnimationFrame(step);return}
@@ -774,7 +774,7 @@ function focusStart(){var m=cur(),S=sel&&getN(sel);if(FOC||!S||m.mode==="notes")
  ids.forEach(function(i){var p=P[i];p.cx=cxv[i]+shx;p.cy=cyv[i]+shy});
  var arr=ids.map(function(i){return P[i]});
  var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;arr.forEach(function(p){x0=Math.min(x0,p.cx-p.w/2);x1=Math.max(x1,p.cx+p.w/2);y0=Math.min(y0,p.cy-p.h/2);y1=Math.max(y1,p.cy+p.h/2)});
- var kf=Math.min(W/(x1-x0+80),(H-70)/(y1-y0+80)),k2=Math.max(.15,Math.min(kf,Math.max(tr.k,1)));
+ var kf=Math.min((W-180)/(x1-x0),(H-130)/(y1-y0)),k2=Math.max(.15,Math.min(kf,5));/* les bulles concernées occupent presque tout l’écran (jusqu’à 5 fois la taille normale) */
  FOC={id:S.id,set:set,lk:lk,sa:sa,sb:sb,oa:oa,ob:ob,nodes:{},from:{},to:{},t:0,drawing:false,lv:null,raf:0,closing:false,
   v0:{k:tr.k,x:tr.x,y:tr.y},v1:{k:k2,x:W/2-(x0+x1)/2*k2,y:(H+60)/2-(y0+y1)/2*k2}};
  FOC.lv={k:tr.k,x:tr.x,y:tr.y};
