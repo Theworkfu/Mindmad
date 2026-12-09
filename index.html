@@ -228,7 +228,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v176</div>
+    <div id="ver" title="Numéro de version de la page">v177</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -274,7 +274,7 @@ var $=function(i){return document.getElementById(i)};
 var store={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){if(!store.w){store.w=1;alert("Ce navigateur n’enregistre pas les cartes (stockage plein ou navigation privée). Exportez votre carte, ou activez la sauvegarde sur GitHub avec l’icône ☁.")}}}};
 var uid=function(){return Math.random().toString(36).slice(2,9)};
-var GAP=18,HGAP=64,NGAP=10,NHGAP=40,IMGH=90,IMGMAX=180,imgDim={},migrated=false;
+var GAP=18,HGAP=64,NGAP=10,NHGAP=40,IMGH=90,IMGMAX=180,imgDim={},freshImg={},migrated=false;/* freshImg : images ajoutées pendant la session (elles seules relancent l'anti-chevauchement quand leur taille est connue) */
 var newMap=function(t){var n={id:uid(),t:t||"Votre carte",c:0,img:"",x:0,y:0};return{id:uid(),title:t||"Votre carte",mode:"notes",nodes:[n],links:[]}};
 function getNIn(m,id){var a=m.nodes;for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null}
 /* les anciens réglages de tracé (extrémités fixées, courbes) n'existent plus : on les oublie */
@@ -314,7 +314,9 @@ function imgLayout(n){var IL=imgsOf(n),N=IL.length,b=[];if(!N)return{b:b,h:0};
    row.push({x:8+c*(cw+gap)+(cw-iw)/2,w:Math.round(iw),h:Math.round(ih)});rh=Math.max(rh,Math.round(ih))}
   row.forEach(function(q){q.y=y+(rh-q.h)/2;b.push(q)});y+=rh+gap;tot+=rh+(r?gap:0)}
  return{b:b,h:tot}}
-function needDim(u){if(!u||imgDim[u]!==undefined)return;imgDim[u]=0;var i=new Image();i.onload=function(){var m=cur(),us=m.nodes.filter(function(x){return imgsOf(x).some(function(v){return imgUrl(v)===u})}),old={};us.forEach(function(x){old[x.id]={w:x.w,h:x.h}});imgDim[u]=(i.naturalWidth&&i.naturalHeight)?[i.naturalWidth,i.naturalHeight]:-1;if(us.length&&settle(us.map(function(x){return x.id}),old))save();draw()};i.onerror=function(){imgDim[u]=-1};i.src=u}
+function needDim(u){if(!u||imgDim[u]!==undefined)return;imgDim[u]=0;var i=new Image();i.onload=function(){var m=cur(),us=m.nodes.filter(function(x){return imgsOf(x).some(function(v){return imgUrl(v)===u})}),old={};us.forEach(function(x){old[x.id]={w:x.w,h:x.h}});imgDim[u]=(i.naturalWidth&&i.naturalHeight)?[i.naturalWidth,i.naturalHeight]:-1;var fr=us.some(function(x){return imgsOf(x).some(function(v){return freshImg[v]||freshImg[imgUrl(v)]})});us.forEach(function(x){imgsOf(x).forEach(function(v){delete freshImg[v];delete freshImg[imgUrl(v)]})});
+ /* à l'ouverture / l'actualisation d'une carte, la taille définitive d'une image ne déplace jamais les bulles (les images qui chargent encore comptent avec une taille provisoire, ce qui créait de faux chevauchements) */
+ if(fr&&us.length&&settle(us.map(function(x){return x.id}),old))save();draw()};i.onerror=function(){imgDim[u]=-1};i.src=u}
 /* largeur réelle du texte (police des bulles, 14 px) : marge gauche/droite de 8 px seulement */
 var MC=null,MF="";
 function textW(t,b){try{if(!MC){MC=document.createElement("canvas").getContext("2d");MF=getComputedStyle(document.body).fontFamily||"sans-serif"}MC.font=(b?"bold ":"")+"14px "+MF;var w=MC.measureText(t).width;if(w>0)return w}catch(e){}return t.length*7.4}
@@ -1199,7 +1201,7 @@ function applyBg(m){var c=$("cv"),u=m.bg?imgUrl(m.bg):"",v="color-mix(in srgb,va
 function pickBg(){$("uplBg").click()}
 function clearBg(){delete cur().bg;save();draw();toast("Fond d’écran retiré.")}
 $("uplBg").onchange=function(){var f=this.files[0];this.value="";if(f)toUrl(f,1400).then(function(u){cur().bg=u;save();draw();toast("Fond d’écran appliqué.")})};
-function addImage(file,targetId,label){if(LK())return;var pid=sel;toUrl(file).then(function(url){var m=cur(),t=targetId&&getNIn(m,targetId);
+function addImage(file,targetId,label){if(LK())return;var pid=sel;toUrl(file).then(function(url){freshImg[url]=1;freshImg[imgUrl(url)]=1;var m=cur(),t=targetId&&getNIn(m,targetId);
  if(t){var ow={};ow[t.id]={w:t.w,h:t.h};var ia=imgsOf(t);ia.push(url);setImgs(t,ia);sel=t.id;measure(t);settle([t.id],ow)}else{var p=pid&&getNIn(m,pid),n;
   if(p){delete p.col;n=spawn(p.x+p.w+150,p.y+p.h/2+IMGH/2,p.c||0,label||"Image");m.links.push({id:uid(),from:p.id,to:n.id,label:"",a:1,sd:[1,0]})}
   else{var vc=viewCenter();n=spawn(vc[0],vc[1],0,label||"Image")}
