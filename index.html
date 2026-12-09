@@ -228,7 +228,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v179</div>
+    <div id="ver" title="Numéro de version de la page">v180</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -715,8 +715,8 @@ function focusStart(){var m=cur(),S=sel&&getN(sel);if(FOC||!S||m.mode==="notes")
  var colOf={},cols=LV.map(function(){return[]});
  ids.slice().sort(function(x,y){return P[x].cy-P[y].cy}).forEach(function(i){var c=LV.indexOf(layer[i]);colOf[i]=c;cols[c].push(i)});
  function lblW(l){var t=String(l.label||"").replace(/~~|\*\*|__/g,"");if(!t.trim())return 0;var w=0;t.split("\n").forEach(function(q){w=Math.max(w,textW(q)*11/14)});return w}
- var colW=cols.map(function(col){return Math.max.apply(null,col.map(function(i){return P[i].w}))}),gapH=cols.map(function(){return 56});
- links.forEach(function(l){var c1=colOf[l.from],c2=colOf[l.to],lo=Math.min(c1,c2);if(Math.abs(c1-c2)===1)gapH[lo]=Math.max(gapH[lo],lblW(l)+44)});
+ var colW=cols.map(function(col){return Math.max.apply(null,col.map(function(i){return P[i].w}))}),gapH=cols.map(function(){return W<700?40:56});
+ links.forEach(function(l){var c1=colOf[l.from],c2=colOf[l.to],lo=Math.min(c1,c2);if(Math.abs(c1-c2)===1)gapH[lo]=Math.max(gapH[lo],lblW(l)+(W<700?30:44))});
  var colX=[0];for(var c0=1;c0<cols.length;c0++)colX[c0]=colX[c0-1]+colW[c0-1]+gapH[c0-1];
  var cyv={};cols.forEach(function(col){var y=0;col.forEach(function(i){cyv[i]=y+P[i].h/2;y+=P[i].h+gapV});var tot=y-gapV;col.forEach(function(i){cyv[i]-=tot/2})});
  var nb={};ids.forEach(function(i){nb[i]=[]});links.forEach(function(l){nb[l.from].push(l.to);nb[l.to].push(l.from)});
@@ -779,9 +779,11 @@ function focusStart(){var m=cur(),S=sel&&getN(sel);if(FOC||!S||m.mode==="notes")
  ids.forEach(function(i){var p=P[i];p.cx=cxv[i]+shx;p.cy=cyv[i]+shy});
  var arr=ids.map(function(i){return P[i]});
  var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;arr.forEach(function(p){x0=Math.min(x0,p.cx-p.w/2);x1=Math.max(x1,p.cx+p.w/2);y0=Math.min(y0,p.cy-p.h/2);y1=Math.max(y1,p.cy+p.h/2)});
- var kf=Math.min((W-92)/(x1-x0),(H-88)/(y1-y0)),k2=Math.max(.15,Math.min(kf,10));/* zoom maximal : les bulles concernées remplissent l’écran (marges de 24 px, 64 px en haut pour la barre d’outils, 44 px à droite pour le bouton de la bulle sélectionnée) */
+ var big=W>=900,Lm=big?24:8,Rm=big?68:38,Tm=big?64:58,Bm=big?24:14,ff=big?.85:1,
+  kf=Math.min((W-Lm-Rm)*ff/(x1-x0),(H-Tm-Bm)*ff/(y1-y0)),k2=Math.max(.15,Math.min(kf,big?4:8));
+ /* zoom : les bulles concernées remplissent la zone libre de l'écran sans en sortir (PC : 85 % de la zone et jusqu'à ×4 ; smartphone : marges minimales, jusqu'à ×8) ; bouton de la bulle sélectionnée à droite et barre d'outils en haut réservés */
  FOC={id:S.id,set:set,lk:lk,sa:sa,sb:sb,oa:oa,ob:ob,nodes:{},from:{},to:{},t:0,drawing:false,lv:null,raf:0,closing:false,
-  v0:{k:tr.k,x:tr.x,y:tr.y},v1:{k:k2,x:(W-44)/2-(x0+x1)/2*k2,y:(H+40)/2-(y0+y1)/2*k2}};
+  v0:{k:tr.k,x:tr.x,y:tr.y},v1:{k:k2,x:(Lm+W-Rm)/2-(x0+x1)/2*k2,y:(Tm+H-Bm)/2-(y0+y1)/2*k2}};
  FOC.lv={k:tr.k,x:tr.x,y:tr.y};
  ids.forEach(function(i){var p=P[i];FOC.nodes[i]=p.n;FOC.from[i]=[p.n.x,p.n.y];FOC.to[i]=[p.cx-p.w/2,p.cy-p.h/2];focusInstall(p.n)});
  document.body.classList.add("foc");focusApply(0);focusRun(0,1)}
