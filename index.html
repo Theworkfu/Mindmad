@@ -228,7 +228,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v178</div>
+    <div id="ver" title="Numéro de version de la page">v179</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -320,7 +320,10 @@ function needDim(u){if(!u||imgDim[u]!==undefined)return;imgDim[u]=0;var i=new Im
 /* largeur réelle du texte (police des bulles, 14 px) : marge gauche/droite de 8 px seulement */
 var MC=null,MF="";
 function textW(t,b){try{if(!MC){MC=document.createElement("canvas").getContext("2d");MF=getComputedStyle(document.body).fontFamily||"sans-serif"}MC.font=(b?"bold ":"")+"14px "+MF;var w=MC.measureText(t).width;if(w>0)return w}catch(e){}return t.length*7.4}
-function measure(n){var L=strikeLines(dispText(n.t));n.w=Math.max(60,Math.round(Math.max.apply(null,L.map(function(l){return l.reduce(function(a,g){return a+textW(g.s,g.b)},0)}))+16));n.th=30+(L.length-1)*18;n.h=n.th;
+function measure(n){var L=strikeLines(dispText(n.t)),sg=(n.t||"")+"\u0001"+Math.min(2,imgsOf(n).length);
+ /* la largeur enregistrée fait foi tant que le texte (et la présence d'image) n'a pas changé : la police du système n'est pas la même sur un PC et sur un smartphone, une carte agencée ailleurs ne doit pas changer de taille ni de mise en page */
+ if(!(n.w>0&&(n.mt===undefined||n.mt===sg)))n.w=Math.max(60,Math.round(Math.max.apply(null,L.map(function(l){return l.reduce(function(a,g){return a+textW(g.s,g.b)},0)}))+16));
+ n.mt=sg;n.th=30+(L.length-1)*18;n.h=n.th;
  /* image : sa taille suit le texte de la bulle — largeur au plus celle du texte (110 px minimum pour la bulle), hauteur proportionnée à cette largeur et au nombre de lignes de texte (180 px au plus) — pour ne pas déformer la bulle */
  var IL=imgsOf(n);if(IL.length){n.w=Math.max(n.w,IL.length>1?200:110);IL.forEach(function(v){needDim(imgUrl(v))});n.h+=imgLayout(n).h+8}}
 /* ancien format (arbre parent / enfants) : converti une fois en bulles libres + liens */
@@ -507,6 +510,8 @@ function draw(){if(FOC&&!FOC.drawing)focusRestore();modeBtn();
   el("rect",{"class":"box",width:n.w,height:n.h,rx:10,stroke:color},g);
   var tax=n.al==="l"?8:n.al==="r"?n.w-8:n.w/2,t=el("text",{x:tax,y:20,"text-anchor":n.al==="l"?"start":n.al==="r"?"end":"middle"},g);
   addStrikeLines(t,strikeLines(dispTextM(n.t)||" "),tax,18);
+  try{var Lw=strikeLines(dispText(n.t)).map(function(l){return l.reduce(function(a,g){return a+textW(g.s,g.b)},0)}),mxw=Math.max.apply(null,Lw),avw=n.w-16;
+   if(mxw>avw+.5&&avw>0){var fq=avw/mxw,chd=t.children,iq;for(iq=0;iq<chd.length&&iq<Lw.length;iq++)if(Lw[iq]>0){chd[iq].setAttribute("textLength",(Lw[iq]*fq).toFixed(1));chd[iq].setAttribute("lengthAdjust","spacingAndGlyphs")}}}catch(e){}
    var IL=imgsOf(n);
    if(IL.length){var ilo=imgLayout(n);
     IL.forEach(function(v,k){var bx=ilo.b[k],cid="c"+n.id+"_"+k;
@@ -774,9 +779,9 @@ function focusStart(){var m=cur(),S=sel&&getN(sel);if(FOC||!S||m.mode==="notes")
  ids.forEach(function(i){var p=P[i];p.cx=cxv[i]+shx;p.cy=cyv[i]+shy});
  var arr=ids.map(function(i){return P[i]});
  var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;arr.forEach(function(p){x0=Math.min(x0,p.cx-p.w/2);x1=Math.max(x1,p.cx+p.w/2);y0=Math.min(y0,p.cy-p.h/2);y1=Math.max(y1,p.cy+p.h/2)});
- var kf=Math.min((W-180)/(x1-x0),(H-130)/(y1-y0)),k2=Math.max(.15,Math.min(kf,5));/* les bulles concernées occupent presque tout l’écran (jusqu’à 5 fois la taille normale) */
+ var kf=Math.min((W-92)/(x1-x0),(H-88)/(y1-y0)),k2=Math.max(.15,Math.min(kf,10));/* zoom maximal : les bulles concernées remplissent l’écran (marges de 24 px, 64 px en haut pour la barre d’outils, 44 px à droite pour le bouton de la bulle sélectionnée) */
  FOC={id:S.id,set:set,lk:lk,sa:sa,sb:sb,oa:oa,ob:ob,nodes:{},from:{},to:{},t:0,drawing:false,lv:null,raf:0,closing:false,
-  v0:{k:tr.k,x:tr.x,y:tr.y},v1:{k:k2,x:W/2-(x0+x1)/2*k2,y:(H+60)/2-(y0+y1)/2*k2}};
+  v0:{k:tr.k,x:tr.x,y:tr.y},v1:{k:k2,x:(W-44)/2-(x0+x1)/2*k2,y:(H+40)/2-(y0+y1)/2*k2}};
  FOC.lv={k:tr.k,x:tr.x,y:tr.y};
  ids.forEach(function(i){var p=P[i];FOC.nodes[i]=p.n;FOC.from[i]=[p.n.x,p.n.y];FOC.to[i]=[p.cx-p.w/2,p.cy-p.h/2];focusInstall(p.n)});
  document.body.classList.add("foc");focusApply(0);focusRun(0,1)}
