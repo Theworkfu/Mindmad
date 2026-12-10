@@ -44,6 +44,8 @@ body.fs #tBar,body.fs #fabC,body.fs #cloudBadge,body.fs #ver,body.fs #fabs,body.
 .node{cursor:grab;user-select:none;-webkit-user-select:none}.node.dim,.lk.dim,body.foc #grps{opacity:var(--dimo,1)}
 body.foc #grps,body.foc #edges,body.foc #links,body.foc #zap,body.foc #lkh{transition:opacity .2s}
 body.foc .node.dim,body.foc .lk.dim{transition:opacity 1.08s ease-in-out}
+/* zoom : indications des flèches plus grosses sur petit écran, en gras, avec un contour plus large pour que le trait ne passe pas dans les lettres */
+body.foc .lktext{font-size:var(--lkfs,11px);font-weight:600;stroke-width:6px}
 body.focrun #grps,body.focrun #edges,body.focrun #links,body.focrun #zap,body.focrun #lkh{opacity:0}
 .edge{fill:none;stroke:var(--edge);stroke-width:2}
 .tog circle{fill:var(--panel);stroke:var(--edge)}
@@ -228,7 +230,7 @@ body.notes #bSnap{display:none}
     <div id="tBar"><span id="mTitle" title="Double-clic pour renommer la carte"></span><button class="fab" id="fabV" title="Mode Schéma / Notes" aria-label="Basculer entre mode Schéma et mode Notes">🧩</button></div>
     <button class="fab" id="fabC" title="Images et sauvegarde GitHub" aria-label="Images et sauvegarde">☁<span id="cloudBadge" class="badge"></span></button>
     <!-- NUMÉRO DE VERSION : à augmenter de 1 à CHAQUE modification livrée (ne jamais oublier) -->
-    <div id="ver" title="Numéro de version de la page">v180</div>
+    <div id="ver" title="Numéro de version de la page">v181</div>
     <input id="file" type="file" accept="application/json" hidden>
     <svg id="selov" aria-hidden="true"><rect id="selrect" width="0" height="0"/><path id="selpath" d=""/></svg>
     <div id="selhint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Tracez un rectangle · ou maintenez appuyé puis tracez une forme libre</span><button id="selcancel">Annuler</button></div>
@@ -688,7 +690,7 @@ function focusRun(t0,t1,done){var F=FOC;if(!F)return;if(F.raf)cancelAnimationFra
 /* rétablit tout de suite les vraies positions (sans redessiner) */
 function focusRestore(){var F=FOC;if(!F)return;if(F.raf)cancelAnimationFrame(F.raf);var vs=focusView();FOC=null;
  Object.keys(F.nodes).forEach(function(i){var n=F.nodes[i];n.x=F.from[i][0];n.y=F.from[i][1];delete n.toJSON});
- document.body.classList.remove("foc");document.body.classList.remove("focrun");document.body.style.removeProperty("--dimo");
+ document.body.classList.remove("foc");document.body.classList.remove("focrun");document.body.style.removeProperty("--lkfs");document.body.style.removeProperty("--dimo");
  if(vs){tr.k=F.v0.k;tr.x=F.v0.x;tr.y=F.v0.y;applyT()}}
 function focusEnd(anim){var F=FOC;if(!F)return;if(!anim||F.closing){focusRestore();draw();return}
  F.closing=true;focusRun(F.t,0,function(){if(FOC===F){focusRestore();draw()}})}
@@ -715,8 +717,8 @@ function focusStart(){var m=cur(),S=sel&&getN(sel);if(FOC||!S||m.mode==="notes")
  var colOf={},cols=LV.map(function(){return[]});
  ids.slice().sort(function(x,y){return P[x].cy-P[y].cy}).forEach(function(i){var c=LV.indexOf(layer[i]);colOf[i]=c;cols[c].push(i)});
  function lblW(l){var t=String(l.label||"").replace(/~~|\*\*|__/g,"");if(!t.trim())return 0;var w=0;t.split("\n").forEach(function(q){w=Math.max(w,textW(q)*11/14)});return w}
- var colW=cols.map(function(col){return Math.max.apply(null,col.map(function(i){return P[i].w}))}),gapH=cols.map(function(){return W<700?40:56});
- links.forEach(function(l){var c1=colOf[l.from],c2=colOf[l.to],lo=Math.min(c1,c2);if(Math.abs(c1-c2)===1)gapH[lo]=Math.max(gapH[lo],lblW(l)+(W<700?30:44))});
+ var colW=cols.map(function(col){return Math.max.apply(null,col.map(function(i){return P[i].w}))}),gapH=cols.map(function(){return W<700?40:56}),FS=W<700?15:11;
+ links.forEach(function(l){var c1=colOf[l.from],c2=colOf[l.to],lo=Math.min(c1,c2);if(Math.abs(c1-c2)===1)gapH[lo]=Math.max(gapH[lo],lblW(l)*FS/11*1.1+(W<700?30:44))});
  var colX=[0];for(var c0=1;c0<cols.length;c0++)colX[c0]=colX[c0-1]+colW[c0-1]+gapH[c0-1];
  var cyv={};cols.forEach(function(col){var y=0;col.forEach(function(i){cyv[i]=y+P[i].h/2;y+=P[i].h+gapV});var tot=y-gapV;col.forEach(function(i){cyv[i]-=tot/2})});
  var nb={};ids.forEach(function(i){nb[i]=[]});links.forEach(function(l){nb[l.from].push(l.to);nb[l.to].push(l.from)});
@@ -782,11 +784,11 @@ function focusStart(){var m=cur(),S=sel&&getN(sel);if(FOC||!S||m.mode==="notes")
  var big=W>=900,Lm=big?24:8,Rm=big?68:38,Tm=big?64:58,Bm=big?24:14,ff=big?.85:1,
   kf=Math.min((W-Lm-Rm)*ff/(x1-x0),(H-Tm-Bm)*ff/(y1-y0)),k2=Math.max(.15,Math.min(kf,big?4:8));
  /* zoom : les bulles concernées remplissent la zone libre de l'écran sans en sortir (PC : 85 % de la zone et jusqu'à ×4 ; smartphone : marges minimales, jusqu'à ×8) ; bouton de la bulle sélectionnée à droite et barre d'outils en haut réservés */
- FOC={id:S.id,set:set,lk:lk,sa:sa,sb:sb,oa:oa,ob:ob,nodes:{},from:{},to:{},t:0,drawing:false,lv:null,raf:0,closing:false,
+ FOC={fs:FS,id:S.id,set:set,lk:lk,sa:sa,sb:sb,oa:oa,ob:ob,nodes:{},from:{},to:{},t:0,drawing:false,lv:null,raf:0,closing:false,
   v0:{k:tr.k,x:tr.x,y:tr.y},v1:{k:k2,x:(Lm+W-Rm)/2-(x0+x1)/2*k2,y:(Tm+H-Bm)/2-(y0+y1)/2*k2}};
  FOC.lv={k:tr.k,x:tr.x,y:tr.y};
  ids.forEach(function(i){var p=P[i];FOC.nodes[i]=p.n;FOC.from[i]=[p.n.x,p.n.y];FOC.to[i]=[p.cx-p.w/2,p.cy-p.h/2];focusInstall(p.n)});
- document.body.classList.add("foc");focusApply(0);focusRun(0,1)}
+ document.body.style.setProperty("--lkfs",FS+"px");document.body.classList.add("foc");focusApply(0);focusRun(0,1)}
 /* toute autre action met fin à l'effet avant d'agir : clavier, bouton, menu, appui sur un élément de la bulle (pastilles, images, flèches) */
 window.addEventListener("keydown",function(e){if(!FOC)return;if(e.key==="Shift"||e.key==="Control"||e.key==="Alt"||e.key==="Meta")return;if(e.key==="Escape"){e.stopPropagation();e.preventDefault();focusEnd(true);return}focusEnd(false)},true);
 window.addEventListener("pointerdown",function(e){if(!FOC)return;var t=e.target;
@@ -827,20 +829,22 @@ function zapSc(ts,ph){return zapRM?1:1+.5*Math.sin(ts/230+ph)}
 function zapSet(z,ts){var L=z.len,adv=zapRM?0:ts/1000*ZV,ci,i,k,e,d,dd,P,Q,o,t,sc,u;
  for(ci=0;ci<z.es.length;ci++){e=z.es[ci];e.o.setAttribute("r",(6+2.4*zapSc(ts,e.ph0)).toFixed(2));
   for(i=0;i<e.n;i++){d=((adv+i*z.sp+(e.dir<0?z.sp/2:0)+(zapRM?z.sp*.4:0))%L+L)%L;if(e.dir<0)d=L-d;
-   P=zapAt(z,d);o=Math.min(1,d/14,(L-d)/14);if(o<0)o=0;t=e.e[i];sc=zapSc(ts,t.ph);u=e.dir>0?d/L:(L-d)/L;t.c.style.stroke=t.g.style.fill=zapCol(e,u);t.g.setAttribute("r",(5*sc).toFixed(2));t.c.setAttribute("r",(2.6*sc).toFixed(2));
+   P=zapAt(z,d);o=Math.min(1,d/14,(L-d)/14);if(o<0)o=0;if(z.lb&&P[0]>z.lb[0]&&P[0]<z.lb[2]&&P[1]>z.lb[1]&&P[1]<z.lb[3])o=0;/* l'électron ne passe pas sur le texte de la flèche */t=e.e[i];sc=zapSc(ts,t.ph);u=e.dir>0?d/L:(L-d)/L;t.c.style.stroke=t.g.style.fill=zapCol(e,u);t.g.setAttribute("r",(5*sc).toFixed(2));t.c.setAttribute("r",(2.6*sc).toFixed(2));
    t.g.setAttribute("cx",P[0].toFixed(1));t.g.setAttribute("cy",P[1].toFixed(1));t.g.style.opacity=(.25*o).toFixed(2);
    t.c.setAttribute("cx",P[0].toFixed(1));t.c.setAttribute("cy",P[1].toFixed(1));t.c.style.opacity=o.toFixed(2);
    for(k=0;k<ZTK;k++){dd=d-e.dir*(k+1)*ZTS;
     if(dd<0||dd>L){t.t[k].style.opacity=0;continue}
-    Q=zapAt(z,dd);u=e.dir>0?dd/L:(L-dd)/L;t.t[k].style.fill=zapCol(e,u);t.t[k].setAttribute("r",((2.4-1.9*k/(ZTK-1))*zapSc(ts-(k+1)*ZTS/ZV*1000,t.ph)).toFixed(2));t.t[k].setAttribute("cx",Q[0].toFixed(1));t.t[k].setAttribute("cy",Q[1].toFixed(1));t.t[k].style.opacity=(o*.85*(1-(k+1)/(ZTK+1))).toFixed(2)}}}}
+    Q=zapAt(z,dd);if(z.lb&&Q[0]>z.lb[0]&&Q[0]<z.lb[2]&&Q[1]>z.lb[1]&&Q[1]<z.lb[3]){t.t[k].style.opacity=0;continue}u=e.dir>0?dd/L:(L-dd)/L;t.t[k].style.fill=zapCol(e,u);t.t[k].setAttribute("r",((2.4-1.9*k/(ZTK-1))*zapSc(ts-(k+1)*ZTS/ZV*1000,t.ph)).toFixed(2));t.t[k].setAttribute("cx",Q[0].toFixed(1));t.t[k].setAttribute("cy",Q[1].toFixed(1));t.t[k].style.opacity=(o*.85*(1-(k+1)/(ZTK+1))).toFixed(2)}}}}
 function zapFrame(ts){if(!zapItems.length){zapRAF=0;return}zapRAF=requestAnimationFrame(zapFrame);zapItems.forEach(function(z){zapSet(z,ts)})}
 /* tracé d'une flèche ; pendant le glisser en mode Notes, une flèche qui arrive sur une bulle tenue va vers sa place finale (celle qu'elle aura au lâcher) */
 function lkAt(l,a,b){var sv=null;if(drag&&drag.on&&drag.slot&&drag.mvset&&drag.slot[l.to]&&!drag.mvset[l.from]){sv=[b.x,b.y];b.x=drag.slot[l.to][0];b.y=drag.slot[l.to][1]}
  var G=linkGeom(l,a,b),SH=shaft(G,l);if(sv){b.x=sv[0];b.y=sv[1]}return{G:G,SH:SH}}
+function lblWidth(l){var t=String(l.label||"").replace(/~~|\*\*|__/g,"");if(!t.trim())return 0;var w=0;t.split("\n").forEach(function(q){w=Math.max(w,textW(q)*11/14)});return w}
 function zapBuild(){var g=$("zap");g.innerHTML="";zapItems=[];zapIds={};if(drag&&drag.on)return;if($("ed").classList.contains("on")||$("nt").classList.contains("on")){zapDirty=true;return}zapDirty=false;/* pas d'animation pendant le déplacement d'une bulle (évite les saccades) */var m=cur(),pos={};m.nodes.forEach(function(n){pos[n.id]=n});
  zapPlan().forEach(function(r,idx){var a=pos[r.l.from],b=pos[r.l.to];if(!a||!b||CI.hid[r.l.from]||CI.hid[r.l.to])return;
   var LA=lkAt(r.l,a,b),D=LA.SH.d,ref=el("path",{"class":"zh",d:D},g),len=(ref.getTotalLength&&ref.getTotalLength())||lineLen(LA.SH.g),
-   n=Math.max(1,Math.round(len/ZSP)),S=[],k,Q,M=Math.ceil(len/ZST),z={len:len,sp:len/n,es:[],S:S};
+   n=Math.max(1,Math.round(len/ZSP)),S=[],k,Q,M=Math.ceil(len/ZST),z={len:len,sp:len/n,es:[],S:S,lb:null};
+  if(r.l.label&&String(r.l.label).trim()&&LA.G.mid){var fsz=FOC?FOC.fs:11,nl=String(r.l.label).split("\n").length,hw=lblWidth(r.l)*fsz/11*(FOC?1.1:1)/2+6,hh=fsz*.62*nl+6;z.lb=[LA.G.mid[0]-hw,LA.G.mid[1]-hh,LA.G.mid[0]+hw,LA.G.mid[1]+hh]};
   for(k=0;k<=M;k++){Q=ref.getPointAtLength?ref.getPointAtLength(Math.min(len,k*ZST)):{x:0,y:0};S.push(Q.x,Q.y)}
   /* le trajet se prolonge jusqu'à la pointe de la flèche (le triangle ne cache plus l'électron : il passe par-dessus, jusqu'au bout) */
   (function(){var tip1=LA.SH.d1?LA.G.p1:null,tip2=LA.SH.d2?LA.G.p2:null;if(!tip1&&!tip2)return;
